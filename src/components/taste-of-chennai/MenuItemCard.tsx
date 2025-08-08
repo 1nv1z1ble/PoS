@@ -29,13 +29,13 @@ export default function MenuItemCard({ item }: MenuItemCardProps) {
     <div
       onClick={handleCardClick}
       className={cn(
-        "group relative flex w-full cursor-pointer flex-col overflow-hidden rounded-lg border bg-card text-card-foreground shadow-sm transition-all duration-200 ease-in-out",
+        "group relative flex w-full cursor-pointer flex-col overflow-hidden rounded-lg bg-card text-card-foreground shadow-neumorphic transition-all duration-200 ease-in-out",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-        isAvailable ? "hover:shadow-xl hover:-translate-y-1" : "opacity-60 grayscale cursor-not-allowed"
+        isAvailable ? "hover:shadow-neumorphic-inset" : "opacity-60 grayscale cursor-not-allowed"
       )}
       aria-label={`Add ${name} to cart`}
     >
-      <div className="relative aspect-square w-full overflow-hidden">
+      <div className="relative aspect-square w-full overflow-hidden rounded-t-lg">
         <Image
           src={image}
           alt={name}
@@ -59,7 +59,7 @@ export default function MenuItemCard({ item }: MenuItemCardProps) {
               onClick={handleAddItem} 
               disabled={!isAvailable} 
               size="sm"
-              className="bg-primary/90 text-primary-foreground hover:bg-primary"
+              className="shadow-neumorphic-sm hover:shadow-neumorphic-sm-inset active:shadow-neumorphic-sm-inset"
             >
               <Plus className="mr-2 h-4 w-4" />
               Add

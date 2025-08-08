@@ -26,6 +26,7 @@ import {
   DialogClose,
 } from "@/components/ui/dialog"
 import Keypad from './Keypad';
+import { cn } from '@/lib/utils';
 
 interface CartProps {
     onOrderPlaced: (order: Order, orderType: OrderType) => void;
@@ -142,7 +143,7 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
           </ScrollArea>
 
           {items.length > 0 && (
-            <div className="mt-auto border-t bg-card p-4">
+            <div className="mt-auto border-t p-4">
                <div className="grid grid-cols-2 gap-2 mb-4">
                  <Dialog>
                     <DialogTrigger asChild>
@@ -237,7 +238,7 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                   <DialogTrigger asChild>
                     <Button size="lg" className="h-12 text-base font-bold">Checkout</Button>
                   </DialogTrigger>
-                  <DialogContent className={checkoutStep === 'cashPayment' ? 'max-w-md' : 'max-w-lg'}>
+                  <DialogContent className={cn("shadow-neumorphic-lg", checkoutStep === 'cashPayment' ? 'max-w-md' : 'max-w-lg')}>
                       {checkoutStep === 'orderType' && (
                           <>
                             <DialogHeader>
@@ -288,16 +289,16 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                            </div>
                            
                            <div className="space-y-4">
-                             <div className="space-y-2">
+                             <div className="space-y-2 rounded-lg p-2 shadow-neumorphic-sm-inset">
                                 <Label>Amount Received</Label>
                                 <Input 
                                     readOnly
                                     value={`£${cashGivenString || '0.00'}`}
-                                    className="text-2xl h-14 text-right font-bold bg-muted"
+                                    className="text-2xl h-14 text-right font-bold bg-transparent border-none focus-visible:ring-0 focus-visible:ring-offset-0"
                                 />
                              </div>
-                             <div className="text-center bg-primary/10 p-4 rounded-lg">
-                                <p className="text-lg font-medium text-primary-foreground/80">Change to give:</p>
+                             <div className="text-center bg-transparent p-4 rounded-lg">
+                                <p className="text-lg font-medium text-foreground/80">Change to give:</p>
                                 <p className="text-4xl font-bold text-primary-foreground">£{changeToGive.toFixed(2)}</p>
                             </div>
                             <div className="grid grid-cols-1 gap-2">
@@ -338,12 +339,12 @@ function CartItemRow({ item }: { item: CartItem }) {
   const { dispatch } = useCart();
   return (
     <li className="flex items-center gap-3">
-      <div className="relative aspect-square h-14 w-14 shrink-0 overflow-hidden rounded-md">
+      <div className="relative aspect-square h-14 w-14 shrink-0 overflow-hidden rounded-md shadow-neumorphic-sm">
         <Image 
           src={item.image} 
           alt={item.name} 
           fill
-          className="object-cover" 
+          className="object-cover rounded-md" 
           sizes="56px"
         />
       </div>
@@ -366,5 +367,3 @@ function CartItemRow({ item }: { item: CartItem }) {
     </li>
   )
 }
-
-    

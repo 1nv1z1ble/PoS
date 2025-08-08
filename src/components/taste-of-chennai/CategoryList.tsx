@@ -18,8 +18,8 @@ export default function CategoryList({ categories, onCategorySelect }: CategoryL
               key={category.id}
               onClick={() => onCategorySelect(category.id)}
               className={cn(
-                "group flex h-20 items-center justify-center rounded-lg border-2 border-border bg-card p-4 text-center font-bold text-card-foreground shadow-sm transition-all duration-200 ease-in-out",
-                "hover:border-primary hover:bg-primary/10 hover:text-primary-foreground hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                "group flex h-20 items-center justify-center rounded-lg bg-card p-4 text-center font-bold text-card-foreground shadow-neumorphic-sm transition-all duration-200 ease-in-out",
+                "hover:shadow-neumorphic-sm-inset active:shadow-neumorphic-sm-inset focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               )}
             >
               <span className="text-base">{category.name}</span>

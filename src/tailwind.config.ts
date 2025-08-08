@@ -66,6 +66,13 @@ export default {
           ring: 'hsl(var(--sidebar-ring))',
         },
       },
+      boxShadow: {
+        'neumorphic': '5px 5px 10px #d9dee3, -5px -5px 10px #ffffff',
+        'neumorphic-inset': 'inset 5px 5px 10px #d9dee3, inset -5px -5px 10px #ffffff',
+        'neumorphic-sm': '3px 3px 6px #d9dee3, -3px -3px 6px #ffffff',
+        'neumorphic-sm-inset': 'inset 3px 3px 6px #d9dee3, inset -3px -3px 6px #ffffff',
+        'neumorphic-lg': '8px 8px 15px #d9dee3, -8px -8px 15px #ffffff',
+      },
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
