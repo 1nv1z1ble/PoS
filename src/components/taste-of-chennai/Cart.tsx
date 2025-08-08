@@ -1,7 +1,7 @@
 
 "use client";
 
-import React from 'react';
+import React, { useState } from 'react';
 import Image from 'next/image';
 import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
@@ -9,16 +9,22 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Plus, Minus, Trash2, ShoppingCart, Printer } from 'lucide-react';
 import type { CartItem, Order, OrderType } from '@/lib/types';
-import OrderTypeSelector from './OrderTypeSelector';
 import { printReceipt } from '@/lib/printer';
+import OrderTypeSelector from './OrderTypeSelector';
+import CartViewSelector, { CartView } from './CartViewSelector';
+import CompletedOrdersView from './CompletedOrdersView';
+import DineInOrdersView from './DineInOrdersView';
 
 interface CartProps {
     onOrderPlaced: (order: Order, orderType: OrderType) => void;
+    completedOrders: Order[];
+    dineInOrders: Order[];
 }
 
-export default function Cart({ onOrderPlaced }: CartProps) {
+export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: CartProps) {
   const { state, dispatch } = useCart();
   const { items, subtotal, total, orderType } = state;
+  const [cartView, setCartView] = useState<CartView>('current');
 
   const handleCheckout = () => {
     if(items.length === 0) {
@@ -51,51 +57,59 @@ export default function Cart({ onOrderPlaced }: CartProps) {
 
   return (
     <div className="flex h-full flex-col">
-       <OrderTypeSelector 
-        selectedType={orderType} 
-        onSelectType={(type) => dispatch({ type: 'SET_ORDER_TYPE', payload: type})}
-      />
+      <CartViewSelector selectedView={cartView} onSelectView={setCartView} />
 
-      <ScrollArea className="flex-1">
-        <div className="p-4">
-          {items.length === 0 ? (
-            <div className="flex h-full min-h-[300px] flex-col items-center justify-center text-center text-muted-foreground">
-              <ShoppingCart className="h-16 w-16" />
-              <p className="mt-4 text-lg font-semibold">Your cart is empty</p>
-              <p>Add items from the menu to get started.</p>
+      {cartView === 'current' && (
+        <>
+          <OrderTypeSelector 
+            selectedType={orderType} 
+            onSelectType={(type) => dispatch({ type: 'SET_ORDER_TYPE', payload: type})}
+          />
+          <ScrollArea className="flex-1">
+            <div className="p-4">
+              {items.length === 0 ? (
+                <div className="flex h-full min-h-[300px] flex-col items-center justify-center text-center text-muted-foreground">
+                  <ShoppingCart className="h-16 w-16" />
+                  <p className="mt-4 text-lg font-semibold">Your cart is empty</p>
+                  <p>Add items from the menu to get started.</p>
+                </div>
+              ) : (
+                <ul className="space-y-4">
+                  {items.map((item) => <CartItemRow key={item.id} item={item} />)}
+                </ul>
+              )}
             </div>
-          ) : (
-            <ul className="space-y-4">
-              {items.map((item) => <CartItemRow key={item.id} item={item} />)}
-            </ul>
+          </ScrollArea>
+
+          {items.length > 0 && (
+            <div className="mt-auto border-t bg-card p-6">
+              <div className="space-y-2 text-lg">
+                <div className="flex justify-between">
+                  <span>Subtotal</span>
+                  <span className="font-semibold">£{subtotal.toFixed(2)}</span>
+                </div>
+                <Separator className="my-2 bg-border/50" />
+                <div className="flex justify-between text-2xl font-bold text-foreground">
+                  <span>Total</span>
+                  <span>£{total.toFixed(2)}</span>
+                </div>
+              </div>
+              <div className="mt-6 grid grid-cols-2 gap-4">
+                <Button onClick={handlePrint} size="lg" className="h-14 text-xl font-bold" variant="outline">
+                  <Printer className="mr-2"/>
+                  Print Receipt
+                </Button>
+                <Button onClick={handleCheckout} size="lg" className="h-14 text-xl font-bold" variant="destructive">
+                  Proceed to Payment
+                </Button>
+              </div>
+            </div>
           )}
-        </div>
-      </ScrollArea>
-
-      {items.length > 0 && (
-        <div className="mt-auto border-t bg-card p-6">
-          <div className="space-y-2 text-lg">
-            <div className="flex justify-between">
-              <span>Subtotal</span>
-              <span className="font-semibold">£{subtotal.toFixed(2)}</span>
-            </div>
-            <Separator className="my-2 bg-border/50" />
-            <div className="flex justify-between text-2xl font-bold text-foreground">
-              <span>Total</span>
-              <span>£{total.toFixed(2)}</span>
-            </div>
-          </div>
-          <div className="mt-6 grid grid-cols-2 gap-4">
-            <Button onClick={handlePrint} size="lg" className="h-14 text-xl font-bold" variant="outline">
-              <Printer className="mr-2"/>
-              Print Receipt
-            </Button>
-            <Button onClick={handleCheckout} size="lg" className="h-14 text-xl font-bold" variant="destructive">
-              Proceed to Payment
-            </Button>
-          </div>
-        </div>
+        </>
       )}
+
+      {cartView === 'completed' && <CompletedOrdersView orders={completedOrders} />}
+      {cartView === 'dine-in' && <DineInOrdersView orders={dineInOrders} activeOrder={null} onSelectOrder={() => {}} />}
     </div>
   );
 }

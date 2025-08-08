@@ -14,40 +14,36 @@ interface DineInOrdersViewProps {
 
 export default function DineInOrdersView({ orders, activeOrder, onSelectOrder }: DineInOrdersViewProps) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Dine-In Orders</CardTitle>
-        <CardDescription>Manage active tables.</CardDescription>
-      </CardHeader>
-      <CardContent>
+    <div className="flex-1 p-4">
+        <h2 className="text-xl font-bold mb-4">Dine-In Orders</h2>
         {orders.length === 0 ? (
-          <p className="text-muted-foreground">No active dine-in orders.</p>
+            <p className="text-muted-foreground text-center mt-10">No active dine-in orders.</p>
         ) : (
-          <div className="grid grid-cols-4 gap-4">
-            {orders.map(order => (
-              <Card 
-                key={order.id} 
-                className={cn(
-                    "cursor-pointer hover:shadow-lg transition-shadow",
-                    activeOrder === order.id && "ring-2 ring-primary"
-                )}
-                onClick={() => onSelectOrder(activeOrder === order.id ? null : order.id)}
-              >
-                <CardHeader>
-                  <CardTitle>Table {order.table || order.id.slice(-4)}</CardTitle>
-                  <CardDescription>
-                    {order.items.length} items
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <p className="font-bold text-lg">£{order.total.toFixed(2)}</p>
-                  <Button className="w-full mt-4">Print for Kitchen</Button>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+            <ScrollArea className="h-[calc(100vh-150px)]">
+                <div className="space-y-4">
+                    {orders.map(order => (
+                    <Card 
+                        key={order.id} 
+                        className={cn(
+                            "cursor-pointer hover:shadow-lg transition-shadow",
+                            activeOrder === order.id && "ring-2 ring-primary"
+                        )}
+                        onClick={() => onSelectOrder(activeOrder === order.id ? null : order.id)}
+                    >
+                        <CardHeader className="p-4">
+                            <CardTitle>Table {order.table || order.id.slice(-4)}</CardTitle>
+                            <CardDescription>
+                                {order.items.length} items
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="p-4 pt-0">
+                            <p className="font-bold text-lg">£{order.total.toFixed(2)}</p>
+                        </CardContent>
+                    </Card>
+                    ))}
+                </div>
+            </ScrollArea>
         )}
-      </CardContent>
-    </Card>
+    </div>
   );
 }
