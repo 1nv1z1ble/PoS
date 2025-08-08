@@ -300,12 +300,13 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                                 <p className="text-lg font-medium text-primary">Change to give:</p>
                                 <p className="text-4xl font-bold text-primary">£{changeToGive.toFixed(2)}</p>
                             </div>
-                            <div className="grid grid-cols-2 gap-2">
+                            <div className="grid grid-cols-1 gap-2">
                                <Button variant="ghost" onClick={() => setCheckoutStep('paymentMethod')}>Back</Button>
                                <Button 
                                     onClick={() => handleCheckout('Cash')} 
                                     disabled={cashGiven === null || cashGiven < total}
-                                    className="h-12"
+                                    size="lg"
+                                    className="h-16 text-lg"
                                 >
                                     Complete Order
                                 </Button>
