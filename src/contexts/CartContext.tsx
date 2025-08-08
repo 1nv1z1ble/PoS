@@ -7,7 +7,6 @@ interface CartState {
   items: CartItem[];
   orderType: OrderType;
   subtotal: number;
-  tax: number;
   total: number;
 }
 
@@ -19,21 +18,17 @@ type CartAction =
   | { type: 'SET_ORDER_TYPE'; payload: OrderType }
   | { type: 'CLEAR_CART' };
 
-const TAX_RATE = 0.08; // 8% tax
-
 const initialState: CartState = {
   items: [],
   orderType: 'Dine-In',
   subtotal: 0,
-  tax: 0,
   total: 0,
 };
 
 const calculateTotals = (items: CartItem[]) => {
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const tax = subtotal * TAX_RATE;
-  const total = subtotal + tax;
-  return { subtotal, tax, total };
+  const total = subtotal;
+  return { subtotal, total };
 };
 
 const cartReducer = (state: CartState, action: CartAction): CartState => {

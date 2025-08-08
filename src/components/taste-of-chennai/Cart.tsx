@@ -13,7 +13,7 @@ import OrderTypeSelector from './OrderTypeSelector';
 
 export default function Cart() {
   const { state, dispatch } = useCart();
-  const { items, subtotal, tax, total, orderType } = state;
+  const { items, subtotal, total, orderType } = state;
   const { toast } = useToast();
 
   const handleCheckout = () => {
@@ -84,10 +84,6 @@ export default function Cart() {
             <div className="flex justify-between">
               <span>Subtotal</span>
               <span className="font-semibold">£{subtotal.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Tax (8%)</span>
-              <span className="font-semibold">£{tax.toFixed(2)}</span>
             </div>
             <Separator className="my-2 bg-border/50" />
             <div className="flex justify-between text-2xl font-bold text-foreground">
