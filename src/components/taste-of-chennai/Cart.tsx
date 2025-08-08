@@ -97,7 +97,7 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                <div className="grid grid-cols-2 gap-2 mb-4">
                  <Dialog>
                     <DialogTrigger asChild>
-                        <Button variant="outline"><Pencil className="mr-2 h-4 w-4" /> Comment</Button>
+                        <Button variant="outline" size="sm"><Pencil className="mr-2 h-4 w-4" /> Comment</Button>
                     </DialogTrigger>
                     <DialogContent>
                         <DialogHeader>
@@ -119,7 +119,7 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                  </Dialog>
                  <Dialog>
                     <DialogTrigger asChild>
-                         <Button variant="outline"><Ticket className="mr-2 h-4 w-4" /> Discount</Button>
+                         <Button variant="outline" size="sm"><Ticket className="mr-2 h-4 w-4" /> Discount</Button>
                     </DialogTrigger>
                     <DialogContent>
                         <DialogHeader>
