@@ -8,7 +8,6 @@ export type DiscountType = 'percentage' | 'fixed';
 
 export interface CartState {
   items: CartItem[];
-  orderType: OrderType;
   subtotal: number;
   total: number;
   comment: string;
@@ -22,7 +21,6 @@ type CartAction =
   | { type: 'REMOVE_ITEM'; payload: string }
   | { type: 'INCREMENT_QUANTITY'; payload: string }
   | { type: 'DECREMENT_QUANTITY'; payload: string }
-  | { type: 'SET_ORDER_TYPE'; payload: OrderType }
   | { type: 'CLEAR_CART' }
   | { type: 'SET_COMMENT'; payload: string }
   | { type: 'SET_DISCOUNT'; payload: { value: number; type: DiscountType } }
@@ -30,7 +28,6 @@ type CartAction =
 
 const initialState: CartState = {
   items: [],
-  orderType: 'Dine-In',
   subtotal: 0,
   total: 0,
   comment: '',
@@ -81,10 +78,8 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
         )
         .filter(item => item.quantity > 0);
       return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue) };
-    case 'SET_ORDER_TYPE':
-      return { ...state, orderType: action.payload };
     case 'CLEAR_CART':
-      return { ...initialState, orderType: state.orderType }; // Keep order type
+      return { ...initialState };
     case 'SET_COMMENT':
         return { ...state, comment: action.payload };
     case 'SET_DISCOUNT': {

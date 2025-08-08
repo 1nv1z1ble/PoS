@@ -7,7 +7,7 @@ import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Plus, Minus, Trash2, ShoppingCart, Percent, PoundSterling, X, Pencil, Ticket } from 'lucide-react';
+import { Plus, Minus, Trash2, ShoppingCart, Percent, PoundSterling, X, Pencil, Ticket, Utensils, Truck, ShoppingBag } from 'lucide-react';
 import type { CartItem, Order, OrderType, DiscountType } from '@/lib/types';
 import CartViewSelector, { CartView } from './CartViewSelector';
 import CompletedOrdersView from './CompletedOrdersView';
@@ -34,10 +34,11 @@ interface CartProps {
 
 export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: CartProps) {
   const { state, dispatch } = useCart();
-  const { items, subtotal, total, orderType, comment, discountType, discountValue, discountAmount } = state;
+  const { items, subtotal, total, comment, discountType, discountValue, discountAmount } = state;
   const [cartView, setCartView] = useState<CartView>('ongoing');
+  const [isCheckoutOpen, setCheckoutOpen] = useState(false);
 
-  const handleCheckout = () => {
+  const handleCheckout = (orderType: OrderType) => {
     if(items.length === 0) {
       console.error("Cart is empty");
       return;
@@ -57,6 +58,7 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
 
     onOrderPlaced(newOrder, orderType);
     dispatch({ type: 'CLEAR_CART' });
+    setCheckoutOpen(false);
   };
   
   const handleDiscountTypeChange = (checked: boolean) => {
@@ -180,9 +182,30 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                 </div>
               </div>
               <div className="mt-4 grid grid-cols-1 gap-4">
-                <Button onClick={handleCheckout} size="lg" className="h-12 text-base font-bold">
-                  Checkout
-                </Button>
+                <Dialog open={isCheckoutOpen} onOpenChange={setCheckoutOpen}>
+                  <DialogTrigger asChild>
+                    <Button size="lg" className="h-12 text-base font-bold">Checkout</Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Select Order Type</DialogTitle>
+                    </DialogHeader>
+                    <div className="grid grid-cols-3 gap-4 py-4">
+                      <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleCheckout('Dine-In')}>
+                        <Utensils className="h-8 w-8" />
+                        Dine-In
+                      </Button>
+                      <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleCheckout('Takeaway')}>
+                        <ShoppingBag className="h-8 w-8" />
+                        Takeaway
+                      </Button>
+                       <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleCheckout('Delivery')}>
+                        <Truck className="h-8 w-8" />
+                        Delivery
+                      </Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
               </div>
             </div>
           )}
