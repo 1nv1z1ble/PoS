@@ -1,4 +1,5 @@
 
+"use client";
 import React from 'react';
 import type { Order, OrderStatus } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -8,6 +9,7 @@ import { Utensils, ShoppingBag, Truck, CheckCircle, Ban, Hourglass } from 'lucid
 import { Button } from '@/components/ui/button';
 import { updateOrderStatus } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
+import CompletedOrdersView from './CompletedOrdersView';
 
 interface OrdersViewProps {
   orders: Order[];
