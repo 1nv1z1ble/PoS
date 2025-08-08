@@ -1,3 +1,4 @@
+
 export type Category = {
   id: string;
   name: string;
@@ -23,10 +24,21 @@ export type MenuItem = {
 
 export type CartItem = {
   id: string;
-  name: string;
+  name:string;
   price: number;
   quantity: number;
   image: string;
 };
 
 export type OrderType = 'Dine-In' | 'Takeaway' | 'Delivery';
+
+export type Order = {
+    id: string;
+    items: CartItem[];
+    subtotal: number;
+    total: number;
+    status: 'Pending' | 'Completed' | 'Cancelled';
+    orderType: OrderType;
+    createdAt: Date;
+    table?: string;
+}

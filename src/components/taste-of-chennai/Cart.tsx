@@ -8,11 +8,15 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Plus, Minus, Trash2, ShoppingCart, Printer } from 'lucide-react';
-import type { CartItem } from '@/lib/types';
+import type { CartItem, Order, OrderType } from '@/lib/types';
 import OrderTypeSelector from './OrderTypeSelector';
 import { printReceipt } from '@/lib/printer';
 
-export default function Cart() {
+interface CartProps {
+    onOrderPlaced: (order: Order, orderType: OrderType) => void;
+}
+
+export default function Cart({ onOrderPlaced }: CartProps) {
   const { state, dispatch } = useCart();
   const { items, subtotal, total, orderType } = state;
 
@@ -22,13 +26,17 @@ export default function Cart() {
       return;
     }
     
-    // Simulate checkout
-    console.log('Creating order:', {
-      orderType,
-      items,
-      total
-    });
+    const newOrder: Order = {
+        id: `order-${Date.now()}`,
+        items: items,
+        subtotal: subtotal,
+        total: total,
+        status: 'Pending',
+        orderType: orderType,
+        createdAt: new Date(),
+    };
 
+    onOrderPlaced(newOrder, orderType);
     dispatch({ type: 'CLEAR_CART' });
   };
 
