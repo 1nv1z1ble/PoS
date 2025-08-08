@@ -1,13 +1,14 @@
 import React from 'react';
-import { menuItems } from '@/lib/data';
+import type { MenuItem } from '@/lib/types';
 import MenuItemCard from './MenuItemCard';
 
 interface MenuListProps {
+  menuItems: MenuItem[];
   category: string;
   searchTerm: string;
 }
 
-export default function MenuList({ category, searchTerm }: MenuListProps) {
+export default function MenuList({ menuItems, category, searchTerm }: MenuListProps) {
   const filteredItems = menuItems.filter(item => {
     const matchesCategory = item.category === category;
     const matchesSearch = searchTerm.trim() === '' || item.name.toLowerCase().includes(searchTerm.toLowerCase());

@@ -1,34 +1,16 @@
-"use client";
-
-import { useState } from 'react';
 import { CartProvider } from '@/contexts/CartContext';
-import Header from '@/components/taste-of-chennai/Header';
-import CategoryList from '@/components/taste-of-chennai/CategoryList';
-import MenuList from '@/components/taste-of-chennai/MenuList';
-import Cart from '@/components/taste-of-chennai/Cart';
-import { categories } from '@/lib/data';
+import PosPageClient from './pos-page-client';
+import { getCategories, getMenuItems } from '@/lib/db';
 
-export default function PosPage() {
-  const [selectedCategory, setSelectedCategory] = useState<string>(categories[0].id);
-  const [searchTerm, setSearchTerm] = useState('');
+export const dynamic = 'force-dynamic';
+
+export default async function PosPage() {
+  const categories = await getCategories();
+  const menuItems = await getMenuItems();
 
   return (
     <CartProvider>
-      <div className="flex h-screen flex-col bg-background">
-        <Header searchTerm={searchTerm} setSearchTerm={setSearchTerm} />
-        <div className="flex flex-1 overflow-hidden">
-          <main className="flex-1 overflow-y-auto p-6">
-            <CategoryList
-              selectedCategory={selectedCategory}
-              setSelectedCategory={setSelectedCategory}
-            />
-            <MenuList category={selectedCategory} searchTerm={searchTerm} />
-          </main>
-          <aside className="w-[380px] shrink-0 border-l bg-card shadow-2xl xl:w-[420px]">
-            <Cart />
-          </aside>
-        </div>
-      </div>
+      <PosPageClient categories={categories} menuItems={menuItems} />
     </CartProvider>
   );
 }

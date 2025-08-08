@@ -1,15 +1,15 @@
 import React from 'react';
-import { categories } from '@/lib/data';
 import type { Category } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 interface CategoryListProps {
+  categories: Category[];
   selectedCategory: string;
   setSelectedCategory: (id: string) => void;
 }
 
-export default function CategoryList({ selectedCategory, setSelectedCategory }: CategoryListProps) {
+export default function CategoryList({ categories, selectedCategory, setSelectedCategory }: CategoryListProps) {
   return (
     <div className="mb-6 flex flex-wrap gap-3">
       {categories.map((category: Category) => (
