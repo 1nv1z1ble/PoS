@@ -10,7 +10,6 @@ import { Separator } from '@/components/ui/separator';
 import { Plus, Minus, Trash2, ShoppingCart, Printer } from 'lucide-react';
 import type { CartItem, Order, OrderType } from '@/lib/types';
 import { printReceipt } from '@/lib/printer';
-import OrderTypeSelector from './OrderTypeSelector';
 import CartViewSelector, { CartView } from './CartViewSelector';
 import CompletedOrdersView from './CompletedOrdersView';
 import DineInOrdersView from './DineInOrdersView';
@@ -61,10 +60,6 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
 
       {cartView === 'current' && (
         <>
-          <OrderTypeSelector 
-            selectedType={orderType} 
-            onSelectType={(type) => dispatch({ type: 'SET_ORDER_TYPE', payload: type})}
-          />
           <ScrollArea className="flex-1">
             <div className="p-4">
               {items.length === 0 ? (
