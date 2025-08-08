@@ -7,9 +7,8 @@ import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Plus, Minus, Trash2, ShoppingCart, Printer } from 'lucide-react';
+import { Plus, Minus, Trash2, ShoppingCart } from 'lucide-react';
 import type { CartItem, Order, OrderType } from '@/lib/types';
-import { printReceipt } from '@/lib/printer';
 import CartViewSelector, { CartView } from './CartViewSelector';
 import CompletedOrdersView from './CompletedOrdersView';
 import DineInOrdersView from './DineInOrdersView';
@@ -100,7 +99,15 @@ function CartItemRow({ item }: { item: CartItem }) {
   const { dispatch } = useCart();
   return (
     <li className="flex items-center gap-4">
-      <Image src={item.image} alt={item.name} width={64} height={64} className="rounded-md border-2 border-border/50" />
+      <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md border-2 border-border/50">
+        <Image 
+          src={item.image} 
+          alt={item.name} 
+          fill
+          className="object-cover" 
+          sizes="64px"
+        />
+      </div>
       <div className="flex-1">
         <p className="font-semibold">{item.name}</p>
         <p className="text-muted-foreground">£{item.price.toFixed(2)}</p>
