@@ -15,7 +15,7 @@ import DineInOrdersView from './DineInOrdersView';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Switch } from '@/components/ui/switch';
 import {
   Dialog,
   DialogContent,
@@ -59,10 +59,9 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
     dispatch({ type: 'CLEAR_CART' });
   };
   
-  const handleDiscountTypeChange = (type: string) => {
-    if (type === 'percentage' || type === 'fixed') {
-        dispatch({ type: 'SET_DISCOUNT', payload: { value: discountValue, type: type as DiscountType } });
-    }
+  const handleDiscountTypeChange = (checked: boolean) => {
+    const type = checked ? 'percentage' : 'fixed';
+    dispatch({ type: 'SET_DISCOUNT', payload: { value: discountValue, type: type as DiscountType } });
   }
 
   const handleDiscountValueChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -127,16 +126,15 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                         </DialogHeader>
                          <div>
                             <Label>Discount Type</Label>
-                            <RadioGroup defaultValue="fixed" className="flex mt-2" onValueChange={handleDiscountTypeChange} value={discountType}>
-                                <div className="flex items-center space-x-2">
-                                    <RadioGroupItem value="fixed" id="r-fixed" />
-                                    <Label htmlFor="r-fixed" className="flex items-center gap-1"><PoundSterling className="h-4 w-4" /> Fixed</Label>
-                                </div>
-                                <div className="flex items-center space-x-2">
-                                    <RadioGroupItem value="percentage" id="r-perc" />
-                                    <Label htmlFor="r-perc" className="flex items-center gap-1"><Percent className="h-4 w-4" /> Percent</Label>
-                                </div>
-                            </RadioGroup>
+                            <div className="flex items-center justify-center space-x-2 mt-2">
+                                <Label htmlFor="discount-type" className="flex items-center gap-1 text-sm"><PoundSterling className="h-4 w-4" /> Fixed</Label>
+                                <Switch
+                                    id="discount-type"
+                                    checked={discountType === 'percentage'}
+                                    onCheckedChange={handleDiscountTypeChange}
+                                />
+                                <Label htmlFor="discount-type" className="flex items-center gap-1 text-sm"><Percent className="h-4 w-4" /> Percent</Label>
+                            </div>
                          </div>
                          <div>
                             <Label>Value</Label>
@@ -229,5 +227,3 @@ function CartItemRow({ item }: { item: CartItem }) {
     </li>
   )
 }
-
-    
