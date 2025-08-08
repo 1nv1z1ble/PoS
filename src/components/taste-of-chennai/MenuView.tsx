@@ -14,11 +14,9 @@ interface MenuViewProps {
     categories: CategoryFromDB[];
     menuItems: MenuItem[];
     onOrderPlaced: (order: Order, orderType: OrderType) => void;
-    completedOrders: Order[];
-    dineInOrders: Order[];
 }
 
-export default function MenuView({ categories, menuItems, onOrderPlaced, completedOrders, dineInOrders }: MenuViewProps) {
+export default function MenuView({ categories, menuItems, onOrderPlaced }: MenuViewProps) {
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 

@@ -21,12 +21,16 @@ export default function PosPageClient({ categories, menuItems }: PosPageClientPr
   const { currentView } = useView();
 
   const handleOrderPlaced = (order: Order, orderType: OrderType) => {
+    // A more realistic flow would have a single source of truth for orders,
+    // but for this UI demo we'll separate them.
     if (orderType === 'Dine-In') {
         setDineInOrders(prev => [...prev, order]);
     } else {
         setCompletedOrders(prev => [...prev, order]);
     }
   };
+
+  const allOrders = [...completedOrders, ...dineInOrders];
   
   const renderView = () => {
     switch (currentView) {
@@ -35,11 +39,9 @@ export default function PosPageClient({ categories, menuItems }: PosPageClientPr
           categories={categories} 
           menuItems={menuItems} 
           onOrderPlaced={handleOrderPlaced}
-          completedOrders={completedOrders}
-          dineInOrders={dineInOrders}
           />;
       case 'orders':
-        return <OrdersView orders={completedOrders} />;
+        return <OrdersView orders={allOrders} />;
       case 'tables':
         return <TablesView orders={dineInOrders} />;
       default:
@@ -47,8 +49,6 @@ export default function PosPageClient({ categories, menuItems }: PosPageClientPr
           categories={categories} 
           menuItems={menuItems} 
           onOrderPlaced={handleOrderPlaced}
-          completedOrders={completedOrders}
-          dineInOrders={dineInOrders}
           />;
     }
   }
