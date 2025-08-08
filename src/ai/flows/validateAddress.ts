@@ -63,9 +63,11 @@ function getDistanceInMiles(lat1: number, lon1: number, lat2: number, lon2: numb
 
 export async function validateAddress(customerAddress: string): Promise<ValidateAddressOutput> {
   try {
+    const fullCustomerAddress = `${customerAddress}, UK`;
+
     const [restaurantCoords, customerCoords] = await Promise.all([
         getCoords(RESTAURANT_ADDRESS),
-        getCoords(customerAddress),
+        getCoords(fullCustomerAddress),
     ]);
 
     const distance = getDistanceInMiles(
