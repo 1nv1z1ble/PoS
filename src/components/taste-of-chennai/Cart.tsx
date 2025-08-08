@@ -299,7 +299,7 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                              </div>
                              <div className="text-center bg-transparent p-4 rounded-lg">
                                 <p className="text-lg font-medium text-foreground/80">Change to give:</p>
-                                <p className="text-4xl font-bold text-primary-foreground">£{changeToGive.toFixed(2)}</p>
+                                <p className="text-4xl font-bold text-primary">£{changeToGive.toFixed(2)}</p>
                             </div>
                             <div className="grid grid-cols-1 gap-2">
                                <Button variant="ghost" onClick={() => setCheckoutStep('paymentMethod')}>Back</Button>
@@ -367,3 +367,5 @@ function CartItemRow({ item }: { item: CartItem }) {
     </li>
   )
 }
+
+    
