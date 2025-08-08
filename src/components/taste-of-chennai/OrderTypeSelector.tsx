@@ -16,11 +16,11 @@ interface OrderTypeSelectorProps {
 
 export default function OrderTypeSelector({ selectedType, onSelectType }: OrderTypeSelectorProps) {
     return (
-        <div className="grid grid-cols-3 gap-2 border-b-4 border-border p-4">
+        <div className="grid grid-cols-3 gap-2 border-b p-4">
             {orderTypes.map(typeInfo => (
                 <Button 
                     key={typeInfo.id} 
-                    variant={selectedType === typeInfo.id ? 'default' : 'outline'}
+                    variant={selectedType === typeInfo.id ? 'secondary' : 'ghost'}
                     onClick={() => onSelectType(typeInfo.id)}
                     className="h-16 flex-col gap-1 text-base font-bold"
                 >

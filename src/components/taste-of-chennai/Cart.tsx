@@ -45,12 +45,12 @@ export default function Cart() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-20 shrink-0 items-center justify-between border-b-4 border-border px-6">
+      <div className="flex h-20 shrink-0 items-center justify-between border-b px-6">
         <h2 className="font-headline text-2xl font-bold">Current Order</h2>
         <div className="relative">
-          <ShoppingCart className="h-8 w-8 text-primary" />
+          <ShoppingCart className="h-8 w-8 text-foreground" />
           {totalItems > 0 && (
-            <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+            <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-destructive text-sm font-bold text-destructive-foreground">
               {totalItems}
             </span>
           )}
@@ -79,7 +79,7 @@ export default function Cart() {
       </ScrollArea>
 
       {items.length > 0 && (
-        <div className="mt-auto border-t-4 border-border bg-card p-6">
+        <div className="mt-auto border-t bg-card p-6">
           <div className="space-y-2 text-lg">
             <div className="flex justify-between">
               <span>Subtotal</span>
@@ -90,7 +90,7 @@ export default function Cart() {
               <span className="font-semibold">${tax.toFixed(2)}</span>
             </div>
             <Separator className="my-2 bg-border/50" />
-            <div className="flex justify-between text-2xl font-bold text-primary">
+            <div className="flex justify-between text-2xl font-bold text-foreground">
               <span>Total</span>
               <span>${total.toFixed(2)}</span>
             </div>
@@ -111,7 +111,7 @@ function CartItemRow({ item }: { item: CartItem }) {
       <Image src={item.image} alt={item.name} width={64} height={64} className="rounded-md border-2 border-border/50" />
       <div className="flex-1">
         <p className="font-semibold">{item.name}</p>
-        <p className="text-primary">${item.price.toFixed(2)}</p>
+        <p className="text-muted-foreground">${item.price.toFixed(2)}</p>
       </div>
       <div className="flex items-center gap-2">
         <Button size="icon" variant="outline" className="h-8 w-8" onClick={() => dispatch({ type: 'DECREMENT_QUANTITY', payload: item.id })}>

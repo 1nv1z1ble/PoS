@@ -9,8 +9,8 @@ interface HeaderProps {
 
 export default function Header({ searchTerm, setSearchTerm }: HeaderProps) {
   return (
-    <header className="flex h-20 shrink-0 items-center justify-between border-b-4 border-border bg-card px-6">
-      <h1 className="font-headline text-3xl font-bold text-primary">
+    <header className="flex h-20 shrink-0 items-center justify-between border-b bg-card px-6">
+      <h1 className="font-headline text-3xl font-bold text-foreground">
         Taste of Chennai
       </h1>
       <div className="relative w-full max-w-sm">

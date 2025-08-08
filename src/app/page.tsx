@@ -24,7 +24,7 @@ export default function PosPage() {
             />
             <MenuList category={selectedCategory} searchTerm={searchTerm} />
           </main>
-          <aside className="w-[380px] shrink-0 border-l-4 border-border bg-card shadow-2xl xl:w-[420px]">
+          <aside className="w-[380px] shrink-0 border-l bg-card shadow-2xl xl:w-[420px]">
             <Cart />
           </aside>
         </div>

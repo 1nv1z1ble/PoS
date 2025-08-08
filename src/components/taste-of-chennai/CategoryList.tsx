@@ -16,12 +16,9 @@ export default function CategoryList({ selectedCategory, setSelectedCategory }: 
         <Button
           key={category.id}
           onClick={() => setSelectedCategory(category.id)}
-          variant="outline"
+          variant={selectedCategory === category.id ? "secondary" : "ghost"}
           className={cn(
-            "h-12 rounded-lg border-2 text-base font-semibold transition-all duration-200 ease-in-out border-border/50 text-foreground hover:bg-accent",
-            {
-              'bg-[hsl(198,100%,65%)] text-primary-foreground border-transparent hover:bg-[hsl(198,100%,70%)]': selectedCategory === category.id,
-            }
+            "h-12 rounded-lg text-base font-semibold transition-all duration-200 ease-in-out",
           )}
         >
           <category.icon className="mr-2 h-5 w-5" />
