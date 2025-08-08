@@ -48,7 +48,12 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
   const [checkoutStep, setCheckoutStep] = useState<CheckoutStep>('orderType');
   const [selectedOrderType, setSelectedOrderType] = useState<OrderType | null>(null);
   const [cashGivenString, setCashGivenString] = useState('');
+  
+  const [houseNumber, setHouseNumber] = useState('');
+  const [street, setStreet] = useState('');
+  const [postcode, setPostcode] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
+
   const [addressStatus, setAddressStatus] = useState<AddressStatus>('idle');
 
 
@@ -97,10 +102,13 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
   }
 
   const handleAddressCheck = async () => {
-    if (!deliveryAddress) return;
+    const formattedAddress = `${houseNumber} ${street}, ${postcode}`;
+    if (!houseNumber || !street || !postcode) return;
+
+    setDeliveryAddress(formattedAddress);
     setAddressStatus('loading');
     try {
-      const result = await validateAddress(deliveryAddress);
+      const result = await validateAddress(formattedAddress);
       setAddressStatus(result.isDeliverable ? 'valid' : 'invalid');
     } catch (error) {
       console.error("Address validation failed", error);
@@ -122,6 +130,9 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
         setCheckoutStep('orderType');
         setSelectedOrderType(null);
         setCashGivenString('');
+        setHouseNumber('');
+        setStreet('');
+        setPostcode('');
         setDeliveryAddress('');
         setAddressStatus('idle');
     }, 300);
@@ -183,17 +194,34 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                     </DialogHeader>
                     {addressStatus === 'idle' || addressStatus === 'loading' ? (
                         <div className="space-y-4 py-4">
-                             <div>
-                                <Label htmlFor="address">Customer Address</Label>
+                             <div className="space-y-2">
+                                <Label htmlFor="houseNumber">House Number / Name</Label>
                                 <Input 
-                                    id="address"
-                                    value={deliveryAddress}
-                                    onChange={(e) => setDeliveryAddress(e.target.value)}
-                                    placeholder="e.g., 10 Downing Street, London"
-                                    className="mt-1"
+                                    id="houseNumber"
+                                    value={houseNumber}
+                                    onChange={(e) => setHouseNumber(e.target.value)}
+                                    placeholder="e.g., 10"
                                 />
                              </div>
-                             <Button onClick={handleAddressCheck} className="w-full" disabled={addressStatus === 'loading'}>
+                             <div className="space-y-2">
+                                <Label htmlFor="street">Street</Label>
+                                <Input 
+                                    id="street"
+                                    value={street}
+                                    onChange={(e) => setStreet(e.target.value)}
+                                    placeholder="e.g., Downing Street"
+                                />
+                             </div>
+                              <div className="space-y-2">
+                                <Label htmlFor="postcode">Postcode</Label>
+                                <Input 
+                                    id="postcode"
+                                    value={postcode}
+                                    onChange={(e) => setPostcode(e.target.value)}
+                                    placeholder="e.g., SW1A 2AA"
+                                />
+                             </div>
+                             <Button onClick={handleAddressCheck} className="w-full" disabled={addressStatus === 'loading' || !houseNumber || !street || !postcode}>
                                 {addressStatus === 'loading' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Check Address
                              </Button>
