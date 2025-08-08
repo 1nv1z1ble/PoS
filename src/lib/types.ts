@@ -33,7 +33,7 @@ export type CartItem = {
 
 export type DiscountType = 'percentage' | 'fixed';
 
-export type OrderType = 'Dine-In' | 'Takeaway' | 'Delivery';
+export type OrderType = 'Dine-In' | 'Collection' | 'Delivery';
 
 export type PaymentMethod = 'Cash' | 'Card';
 
@@ -56,3 +56,5 @@ export type Order = {
 }
 
 export type View = 'menu' | 'orders' | 'tables';
+
+    

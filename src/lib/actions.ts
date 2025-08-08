@@ -7,14 +7,13 @@ export async function createOrder(order: Order) {
   try {
     const orderToSave: Order = {
       ...order,
-      // The order type is already title-cased ('Dine-In') in the UI state.
-      // The database expects lowercase ('dine-in').
-      orderType: order.orderType.toLowerCase() as 'dine-in' | 'takeaway' | 'delivery',
-      // The status from the UI is 'Pending', which needs to be 'pending' for the db.
-      status: order.status.toLowerCase() as 'pending' | 'completed' | 'cancelled',
+      // The order type from the UI needs to be mapped to the DB enum values.
+      orderType: order.orderType.toLowerCase().replace('-', '_') as any,
+      // The status from the UI needs to be mapped to the DB enum values.
+      status: order.status.toLowerCase() as any,
     };
     
-    const newOrderFromDb = await addOrder(orderToSave as any);
+    const newOrderFromDb = await addOrder(orderToSave);
     
     // Return the original order shape with the new ID and DB-provided creation date
     // to maintain consistency with the frontend types.
@@ -22,7 +21,7 @@ export async function createOrder(order: Order) {
         ...order,
         id: newOrderFromDb.id,
         createdAt: newOrderFromDb.created_at,
-        // The status in the UI flow is 'Pending', not 'pending' or 'accepted'.
+        // The status in the UI flow is 'Pending', not 'pending'.
         // The db now handles 'pending'. We pass back what the UI expects.
         status: 'Pending' 
     };
@@ -34,3 +33,5 @@ export async function createOrder(order: Order) {
     return { success: false, error: 'Failed to save order to the database.' };
   }
 }
+
+    

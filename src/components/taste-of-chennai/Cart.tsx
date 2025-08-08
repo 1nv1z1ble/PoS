@@ -213,9 +213,9 @@ export default function Cart({ onOrderPlaced }: CartProps) {
                         <Utensils className="h-8 w-8" />
                         Dine-In
                     </Button>
-                    <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Takeaway')}>
+                    <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Collection')}>
                         <ShoppingBag className="h-8 w-8" />
-                        Takeaway
+                        Collection
                     </Button>
                     <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Delivery')}>
                         <Truck className="h-8 w-8" />
@@ -532,3 +532,5 @@ function CartItemRow({ item }: { item: CartItem }) {
     </li>
   )
 }
+
+    
