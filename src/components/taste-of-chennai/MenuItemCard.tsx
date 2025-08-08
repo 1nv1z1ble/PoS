@@ -3,7 +3,6 @@ import Image from 'next/image';
 import { useCart } from '@/contexts/CartContext';
 import type { MenuItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { useToast } from "@/hooks/use-toast";
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 
@@ -13,26 +12,17 @@ interface MenuItemCardProps {
 
 export default function MenuItemCard({ item }: MenuItemCardProps) {
   const { dispatch } = useCart();
-  const { toast } = useToast();
   const { name, price, image, isAvailable, dataAiHint } = item;
 
   const handleAddItem = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation(); // prevent card click when button is clicked
     if (!isAvailable) return;
     dispatch({ type: 'ADD_ITEM', payload: item });
-    toast({
-        title: "Added to cart",
-        description: `${name} has been added to your order.`,
-    });
   };
   
   const handleCardClick = () => {
     if (!isAvailable) return;
     dispatch({ type: 'ADD_ITEM', payload: item });
-    toast({
-        title: "Added to cart",
-        description: `${name} has been added to your order.`,
-    });
   }
 
   return (

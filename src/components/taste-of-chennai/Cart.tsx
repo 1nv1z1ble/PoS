@@ -8,21 +8,15 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Plus, Minus, Trash2, ShoppingCart } from 'lucide-react';
 import type { CartItem } from '@/lib/types';
-import { useToast } from "@/hooks/use-toast";
 import OrderTypeSelector from './OrderTypeSelector';
 
 export default function Cart() {
   const { state, dispatch } = useCart();
   const { items, subtotal, total, orderType } = state;
-  const { toast } = useToast();
 
   const handleCheckout = () => {
     if(items.length === 0) {
-      toast({
-        title: "Cart is empty",
-        description: "Please add items to your cart before checking out.",
-        variant: "destructive",
-      });
+      console.error("Cart is empty");
       return;
     }
     
@@ -31,11 +25,6 @@ export default function Cart() {
       orderType,
       items,
       total
-    });
-
-    toast({
-      title: "Order Placed!",
-      description: `Your ${orderType} order for £${total.toFixed(2)} has been successfully placed.`,
     });
 
     dispatch({ type: 'CLEAR_CART' });
