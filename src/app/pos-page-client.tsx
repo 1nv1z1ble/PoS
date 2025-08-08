@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { CategoryFromDB, MenuItem, Order, OrderType } from '@/lib/types';
 import { useView } from '@/contexts/ViewContext';
 import FloatingNavBar from '@/components/taste-of-chennai/FloatingNavBar';
@@ -13,27 +13,32 @@ import TablesView from '@/components/taste-of-chennai/TablesView';
 interface PosPageClientProps {
   categories: CategoryFromDB[];
   menuItems: MenuItem[];
+  initialOrders: Order[];
 }
 
-export default function PosPageClient({ categories, menuItems }: PosPageClientProps) {
-  const [completedOrders, setCompletedOrders] = useState<Order[]>([]);
-  const [dineInOrders, setDineInOrders] = useState<Order[]>([]);
+export default function PosPageClient({ categories, menuItems, initialOrders }: PosPageClientProps) {
+  const [allOrders, setAllOrders] = useState<Order[]>(initialOrders);
   const { currentView } = useView();
 
-  const handleOrderPlaced = (order: Order, orderType: OrderType) => {
+  useEffect(() => {
+    setAllOrders(initialOrders);
+  }, [initialOrders]);
+
+  const handleOrderPlaced = (order: Order) => {
     // The status from the DB is 'accepted', but for the UI flow we'll consider it 'Pending' until explicitly completed.
     const newOrder = { ...order, status: 'Pending' as const };
-    
-    // A more realistic flow would have a single source of truth for orders,
-    // but for this UI demo we'll separate them.
-    if (orderType === 'Dine-In') {
-        setDineInOrders(prev => [...prev, newOrder]);
-    } else {
-        setCompletedOrders(prev => [...prev, newOrder]);
-    }
+    setAllOrders(prev => [newOrder, ...prev]);
+  };
+  
+  const handleOrderStatusUpdate = (orderId: string, status: Order['status']) => {
+    setAllOrders(prevOrders => 
+      prevOrders.map(order => 
+        order.id === orderId ? { ...order, status } : order
+      )
+    );
   };
 
-  const allOrders = [...completedOrders, ...dineInOrders];
+  const dineInOrders = allOrders.filter(o => o.orderType === 'Dine-In' && o.status === 'Pending');
   
   const renderView = () => {
     switch (currentView) {
@@ -44,7 +49,7 @@ export default function PosPageClient({ categories, menuItems }: PosPageClientPr
           onOrderPlaced={handleOrderPlaced}
           />;
       case 'orders':
-        return <OrdersView orders={allOrders} />;
+        return <OrdersView orders={allOrders} onStatusUpdate={handleOrderStatusUpdate} />;
       case 'tables':
         return <TablesView orders={dineInOrders} />;
       default:

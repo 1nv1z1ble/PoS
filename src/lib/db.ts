@@ -2,7 +2,7 @@
 'use server';
 
 import { Pool } from 'pg';
-import type { CategoryFromDB, MenuItem, Order } from './types';
+import type { CategoryFromDB, MenuItem, Order, OrderStatus } from './types';
 import { UtensilsCrossed, CupSoda, CakeSlice, Flame, Fish, Sparkles } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -77,6 +77,46 @@ export async function getMenuItems(): Promise<MenuItem[]> {
   });
 }
 
+export async function getOrders(): Promise<Order[]> {
+  const pool = getPool();
+  const query = `
+      SELECT
+          o.id AS order_id,
+          o.status,
+          o.total,
+          o.method AS order_type,
+          o.createdat,
+          json_agg(json_build_object(
+              'id', mi.id,
+              'name', mi.name,
+              'price', mi.price,
+              'quantity', oi.quantity,
+              'image', (SELECT 'data:image/jpeg;base64,' || encode(img.data, 'base64') FROM image img WHERE img.id = mi.imageid)
+          )) AS items
+      FROM orders o
+      JOIN orderitems oi ON o.id = oi.orderid
+      JOIN menuitems mi ON oi.menuitemid = mi.id
+      GROUP BY o.id
+      ORDER BY o.createdat DESC;
+  `;
+  const { rows } = await pool.query(query);
+
+  return rows.map(row => {
+    const orderType = (row.order_type as string).replace('_', '-').split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('-') as Order['orderType'];
+    const status = (row.status.charAt(0).toUpperCase() + row.status.slice(1)) as OrderStatus;
+
+    return {
+      id: row.order_id,
+      items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price) })),
+      subtotal: row.items.reduce((acc: number, item: any) => acc + (parseFloat(item.price) * item.quantity), 0),
+      total: parseFloat(row.total),
+      status: status,
+      orderType: orderType,
+      createdAt: new Date(row.createdat),
+    };
+  });
+}
+
 export async function addOrder(order: Order) {
   const pool = getPool();
   const client = await pool.connect();
@@ -116,7 +156,7 @@ export async function addOrder(order: Order) {
     const createdOrder = {
         ...order,
         id: newOrderId,
-        createdAt: orderResult.rows[0].createdat,
+        createdat: orderResult.rows[0].createdat,
     };
     
     return createdOrder;
@@ -128,4 +168,10 @@ export async function addOrder(order: Order) {
   } finally {
     client.release();
   }
+}
+
+export async function setOrderStatus(orderId: string, status: 'pending' | 'completed' | 'cancelled' | 'ready') {
+    const pool = getPool();
+    const query = `UPDATE orders SET status = $1 WHERE id = $2`;
+    await pool.query(query, [status, orderId]);
 }

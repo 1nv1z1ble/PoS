@@ -33,7 +33,7 @@ import { useToast } from '@/hooks/use-toast';
 
 
 interface CartProps {
-    onOrderPlaced: (order: Order, orderType: OrderType) => void;
+    onOrderPlaced: (order: Order) => void;
 }
 
 type CheckoutStep = 'orderType' | 'deliveryAddress' | 'paymentMethod' | 'cashPayment' | 'cardPayment';
@@ -89,7 +89,7 @@ export default function Cart({ onOrderPlaced }: CartProps) {
     const result = await createOrder(newOrder);
 
     if (result.success && result.order) {
-        onOrderPlaced(result.order, selectedOrderType);
+        onOrderPlaced(result.order);
         dispatch({ type: 'CLEAR_CART' });
         resetCheckout();
         toast({
@@ -532,5 +532,3 @@ function CartItemRow({ item }: { item: CartItem }) {
     </li>
   )
 }
-
-    

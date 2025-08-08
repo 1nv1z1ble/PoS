@@ -7,13 +7,13 @@ import CategoryList from "@/components/taste-of-chennai/CategoryList";
 import MenuList from "@/components/taste-of-chennai/MenuList";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
-import type { CategoryFromDB, MenuItem, Order, OrderType } from "@/lib/types";
+import type { CategoryFromDB, MenuItem, Order } from "@/lib/types";
 import Cart from "./Cart";
 
 interface MenuViewProps {
     categories: CategoryFromDB[];
     menuItems: MenuItem[];
-    onOrderPlaced: (order: Order, orderType: OrderType) => void;
+    onOrderPlaced: (order: Order) => void;
 }
 
 export default function MenuView({ categories, menuItems, onOrderPlaced }: MenuViewProps) {

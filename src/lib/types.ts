@@ -37,7 +37,7 @@ export type OrderType = 'Dine-In' | 'Collection' | 'Delivery';
 
 export type PaymentMethod = 'Cash' | 'Card';
 
-export type OrderStatus = 'Pending' | 'Completed' | 'Cancelled';
+export type OrderStatus = 'Pending' | 'Completed' | 'Cancelled' | 'Ready';
 
 export type Order = {
     id: string;
@@ -56,5 +56,3 @@ export type Order = {
 }
 
 export type View = 'menu' | 'orders' | 'tables';
-
-    

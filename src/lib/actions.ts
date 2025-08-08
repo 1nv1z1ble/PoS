@@ -1,7 +1,7 @@
 'use server';
 
-import type { Order } from '@/lib/types';
-import { addOrder } from './db';
+import type { Order, OrderStatus } from '@/lib/types';
+import { addOrder, setOrderStatus } from './db';
 
 export async function createOrder(order: Order) {
   try {
@@ -20,7 +20,7 @@ export async function createOrder(order: Order) {
     const finalOrder: Order = {
         ...order,
         id: newOrderFromDb.id,
-        createdAt: newOrderFromDb.createdAt,
+        createdAt: newOrderFromDb.createdat,
         // The status in the UI flow is 'Pending', not 'pending'.
         // The db now handles 'pending'. We pass back what the UI expects.
         status: 'Pending' 
@@ -28,7 +28,18 @@ export async function createOrder(order: Order) {
 
     return { success: true, order: finalOrder };
   } catch (error: any) {
-    console.error('Failed to create order:', error.message);
+    console.error('Failed to create order:', error);
     return { success: false, error: error.message || 'Failed to save order to the database.' };
+  }
+}
+
+export async function updateOrderStatus(orderId: string, status: OrderStatus) {
+  try {
+    const normalizedStatus = status.toLowerCase() as any;
+    await setOrderStatus(orderId, normalizedStatus);
+    return { success: true };
+  } catch (error: any) {
+    console.error(`Failed to update order ${orderId} to ${status}:`, error);
+    return { success: false, error: error.message || 'Failed to update order status.' };
   }
 }
