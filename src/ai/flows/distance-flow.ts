@@ -7,10 +7,10 @@
  * - DistanceFeeInput - The input type for the getDistanceAndFee function.
  * - DistanceFeeOutput - The return type for the getDistanceAndFee function.
  */
-
+import 'dotenv/config';
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { Client } from "@googlemaps/google-maps-services-js";
+import { Client, GeocodeResponse, GeocodeStatus } from "@googlemaps/google-maps-services-js";
 import { memoize } from 'lodash';
 
 const RESTAURANT_ADDRESS = '12 Oak Tree Lane, Birmingham, B29 6HX, UK';
@@ -33,7 +33,7 @@ export type DistanceFeeOutput = z.infer<typeof DistanceFeeOutputSchema>;
 
 async function getCoordsUncached(address: string): Promise<{ lat: number; lng: number }> {
     try {
-        const response = await mapsClient.geocode({
+        const response: GeocodeResponse = await mapsClient.geocode({
             params: {
                 address: address,
                 key: process.env.GOOGLE_MAPS_API_KEY!,
@@ -42,9 +42,10 @@ async function getCoordsUncached(address: string): Promise<{ lat: number; lng: n
         if (response.data.status === 'OK' && response.data.results.length > 0) {
             return response.data.results[0].geometry.location;
         }
-        throw new Error(`Address not found.`);
-    } catch (error) {
-        console.error("Geocoding error:", error);
+        // Provide a more specific error message
+        throw new Error(`Address not found. Status: ${response.data.status}. ${response.data.error_message || ''}`);
+    } catch (error: any) {
+        console.error("Geocoding error:", error.message);
         throw new Error("Could not geocode address.");
     }
 }
