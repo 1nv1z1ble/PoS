@@ -1,11 +1,10 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import type { OrderType } from '@/lib/types';
-import { ChefHat, ShoppingBag } from 'lucide-react';
+import { ChefHat } from 'lucide-react';
 
 const orderTypes: { id: OrderType, icon: React.ElementType }[] = [
     { id: 'Dine-In', icon: ChefHat },
-    { id: 'Takeaway', icon: ShoppingBag },
 ];
 
 interface OrderTypeSelectorProps {
@@ -15,7 +14,7 @@ interface OrderTypeSelectorProps {
 
 export default function OrderTypeSelector({ selectedType, onSelectType }: OrderTypeSelectorProps) {
     return (
-        <div className="grid grid-cols-2 gap-2 border-b p-4">
+        <div className="grid grid-cols-1 gap-2 border-b p-4">
             {orderTypes.map(typeInfo => (
                 <Button 
                     key={typeInfo.id} 
