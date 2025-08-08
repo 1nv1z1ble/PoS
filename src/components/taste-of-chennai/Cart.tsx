@@ -1,3 +1,4 @@
+
 "use client";
 
 import React from 'react';
@@ -6,9 +7,10 @@ import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Plus, Minus, Trash2, ShoppingCart } from 'lucide-react';
+import { Plus, Minus, Trash2, ShoppingCart, Printer } from 'lucide-react';
 import type { CartItem } from '@/lib/types';
 import OrderTypeSelector from './OrderTypeSelector';
+import { printReceipt } from '@/lib/printer';
 
 export default function Cart() {
   const { state, dispatch } = useCart();
@@ -28,6 +30,15 @@ export default function Cart() {
     });
 
     dispatch({ type: 'CLEAR_CART' });
+  };
+
+  const handlePrint = async () => {
+    try {
+      await printReceipt(state);
+    } catch (error) {
+      console.error('Failed to print:', error);
+      // Optionally, show an error to the user
+    }
   };
 
   return (
@@ -66,9 +77,15 @@ export default function Cart() {
               <span>£{total.toFixed(2)}</span>
             </div>
           </div>
-          <Button onClick={handleCheckout} size="lg" className="mt-6 w-full h-14 text-xl font-bold" variant="destructive">
-            Proceed to Payment
-          </Button>
+          <div className="mt-6 grid grid-cols-2 gap-4">
+            <Button onClick={handlePrint} size="lg" className="h-14 text-xl font-bold" variant="outline">
+              <Printer className="mr-2"/>
+              Print Receipt
+            </Button>
+            <Button onClick={handleCheckout} size="lg" className="h-14 text-xl font-bold" variant="destructive">
+              Proceed to Payment
+            </Button>
+          </div>
         </div>
       )}
     </div>

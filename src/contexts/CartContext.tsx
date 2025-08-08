@@ -1,9 +1,10 @@
+
 "use client";
 
 import React, { createContext, useReducer, useContext, ReactNode } from 'react';
 import type { CartItem, MenuItem, OrderType } from '@/lib/types';
 
-interface CartState {
+export interface CartState {
   items: CartItem[];
   orderType: OrderType;
   subtotal: number;

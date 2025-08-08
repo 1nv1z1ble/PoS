@@ -1,0 +1,127 @@
+
+"use client";
+
+import type { CartState } from '@/contexts/CartContext';
+
+// Basic ESC/POS commands
+const ESC = '\x1B';
+const GS = '\x1D';
+const NUL = '\x00';
+
+const INIT_PRINTER = ESC + '@';
+const ALIGN_LEFT = ESC + 'a' + '\x00';
+const ALIGN_CENTER = ESC + 'a' + '\x01';
+const ALIGN_RIGHT = ESC + 'a' + '\x02';
+const BOLD_ON = ESC + 'E' + '\x01';
+const BOLD_OFF = ESC + 'E' + '\x00';
+const DBL_HEIGHT_WIDTH_ON = GS + '!' + '\x11';
+const DBL_HEIGHT_WIDTH_OFF = GS + '!' + '\x00';
+const CUT_PAPER = GS + 'V' + '\x41' + NUL;
+const LINE_FEED = '\n';
+
+function formatLine(left: string, right: string, width = 48): string {
+    const spaces = Math.max(0, width - left.length - right.length);
+    return left + ' '.repeat(spaces) + right + LINE_FEED;
+}
+
+function generateReceiptText(state: CartState): string {
+    let receipt = '';
+    receipt += INIT_PRINTER;
+    receipt += ALIGN_CENTER;
+    receipt += DBL_HEIGHT_WIDTH_ON;
+    receipt += 'Taste of Chennai' + LINE_FEED;
+    receipt += DBL_HEIGHT_WIDTH_OFF;
+    receipt += `Order Type: ${state.orderType}` + LINE_FEED;
+    receipt += new Date().toLocaleString() + LINE_FEED;
+    receipt += '-'.repeat(48) + LINE_FEED;
+    
+    receipt += ALIGN_LEFT;
+    receipt += BOLD_ON;
+    receipt += formatLine('Item', 'Price');
+    receipt += BOLD_OFF;
+    
+    state.items.forEach(item => {
+        const itemName = `${item.quantity}x ${item.name}`;
+        const itemPrice = `£${(item.price * item.quantity).toFixed(2)}`;
+        receipt += formatLine(itemName, itemPrice);
+    });
+    
+    receipt += '-'.repeat(48) + LINE_FEED;
+    
+    receipt += ALIGN_RIGHT;
+    receipt += BOLD_ON;
+    receipt += formatLine('Subtotal:', `£${state.subtotal.toFixed(2)}`);
+    receipt += DBL_HEIGHT_WIDTH_ON;
+    receipt += formatLine('Total:', `£${state.total.toFixed(2)}`);
+    receipt += DBL_HEIGHT_WIDTH_OFF;
+    receipt += BOLD_OFF;
+    
+    receipt += ALIGN_CENTER;
+    receipt += LINE_FEED + LINE_FEED;
+    receipt += 'Thank you for your order!' + LINE_FEED;
+    receipt += 'Please come again.' + LINE_FEED;
+    receipt += LINE_FEED + LINE_FEED + LINE_FEED;
+    receipt += CUT_PAPER;
+
+    return receipt;
+}
+
+export async function printReceipt(state: CartState) {
+    if (typeof window === 'undefined' || !('bluetooth' in navigator)) {
+        throw new Error('Web Bluetooth API is not available in this browser.');
+    }
+
+    try {
+        console.log('Requesting Bluetooth device...');
+        const device = await navigator.bluetooth.requestDevice({
+            acceptAllDevices: true,
+            optionalServices: ['000018f0-0000-1000-8000-00805f9b34fb'] // Generic Attribute Service, often needed
+        });
+        console.log('Device selected:', device.name);
+
+        console.log('Connecting to GATT Server...');
+        const server = await device.gatt?.connect();
+        if (!server) {
+            throw new Error('Failed to connect to GATT server.');
+        }
+        console.log('Connected to GATT Server.');
+
+        console.log('Getting Primary Service...');
+        // Standard service for serial port profile, but may vary.
+        // If this fails, you may need to find the specific service UUID for your printer.
+        const services = await server.getPrimaryServices();
+        const service = services[0]; // Assume first service is correct
+        if (!service) {
+            throw new Error('Could not find a primary service.');
+        }
+        console.log('Service found:', service.uuid);
+        
+        console.log('Getting Characteristic...');
+        const characteristics = await service.getCharacteristics();
+        const characteristic = characteristics[0]; // Assume first characteristic is correct
+        if (!characteristic) {
+            throw new Error('Could not find a writable characteristic.');
+        }
+        console.log('Characteristic found:', characteristic.uuid);
+
+        const receiptText = generateReceiptText(state);
+        const encoder = new TextEncoder();
+        const data = encoder.encode(receiptText);
+
+        console.log('Writing data to characteristic...');
+        // Writing data in chunks to avoid size limits
+        const chunkSize = 100; // 100 bytes per chunk
+        for (let i = 0; i < data.length; i += chunkSize) {
+            const chunk = data.slice(i, i + chunkSize);
+            await characteristic.writeValue(chunk);
+            console.log(`Wrote chunk ${i / chunkSize + 1}`);
+        }
+        
+        console.log('Print command sent successfully.');
+        server.disconnect();
+        console.log('Disconnected from device.');
+    } catch (error) {
+        console.error('Bluetooth printing error:', error);
+        throw error;
+    }
+}
