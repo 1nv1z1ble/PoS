@@ -8,6 +8,7 @@ export async function createOrder(order: Order) {
     const orderToSave: Order = {
       ...order,
       // The order type from the UI needs to be mapped to the DB enum values.
+      // 'Dine-In' -> 'dine_in'
       orderType: order.orderType.toLowerCase().replace('-', '_') as any,
       // The status from the UI needs to be mapped to the DB enum values.
       status: order.status.toLowerCase() as any,
@@ -27,10 +28,9 @@ export async function createOrder(order: Order) {
     };
 
     return { success: true, order: finalOrder };
-  } catch (error) {
-    console.error('Failed to create order:', error);
-    // In a real app, you might want to return a more user-friendly error
-    return { success: false, error: 'Failed to save order to the database.' };
+  } catch (error: any) {
+    console.error('Failed to create order:', error.message);
+    return { success: false, error: error.message || 'Failed to save order to the database.' };
   }
 }
 
