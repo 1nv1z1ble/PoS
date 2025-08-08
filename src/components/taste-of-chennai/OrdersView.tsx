@@ -51,8 +51,7 @@ function OngoingOrdersView({ orders }: { orders: Order[] }) {
 
 export default function OrdersView({ orders }: OrdersViewProps) {
   const ongoingOrders = orders.filter(o => o.status === 'Pending');
-  const completedOrders = orders.filter(o => o.status === 'Completed' || (o.orderType !== 'Dine-In' && o.status === 'Pending'));
-
+  const completedOrders = orders.filter(o => o.status === 'Completed');
 
   return (
     <div className="p-4 md:p-6 h-full flex flex-col">

@@ -91,11 +91,11 @@ export async function addOrder(order: Order) {
     `;
     const orderValues = [
       '8ec973d5-3f7a-43c1-82a6-a7b22241b61a', // restaurantid
-      'accepted', // status
+      'pending', // status
       order.total,
       order.comment,
       order.orderType,
-      order.orderType === 'Delivery' ? order.address : null
+      order.orderType === 'delivery' ? order.address : null
     ];
     const orderResult = await client.query(orderInsertQuery, orderValues);
     const newOrderId = orderResult.rows[0].id;
@@ -116,7 +116,7 @@ export async function addOrder(order: Order) {
         ...order,
         id: newOrderId,
         createdAt: orderResult.rows[0].created_at,
-        status: 'accepted'
+        status: 'pending'
     }
 
   } catch (e) {

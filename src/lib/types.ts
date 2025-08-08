@@ -37,12 +37,14 @@ export type OrderType = 'Dine-In' | 'Takeaway' | 'Delivery';
 
 export type PaymentMethod = 'Cash' | 'Card';
 
+export type OrderStatus = 'Pending' | 'Completed' | 'Cancelled';
+
 export type Order = {
     id: string;
     items: CartItem[];
     subtotal: number;
     total: number;
-    status: 'Pending' | 'Completed' | 'Cancelled';
+    status: OrderStatus;
     orderType: OrderType;
     createdAt: Date;
     table?: string;
