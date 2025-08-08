@@ -5,7 +5,11 @@ import { addOrder } from './db';
 
 export async function createOrder(order: Order) {
   try {
-    const newOrder = await addOrder(order);
+    const orderToSave = {
+        ...order,
+        orderType: order.orderType.toLowerCase() as 'dine-in' | 'takeaway' | 'delivery'
+    }
+    const newOrder = await addOrder(orderToSave);
     return { success: true, order: newOrder };
   } catch (error) {
     console.error('Failed to create order:', error);
