@@ -22,7 +22,7 @@ export default function CategoryList({ categories, onCategorySelect }: CategoryL
                 "hover:border-primary hover:bg-primary/10 hover:text-primary-foreground hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               )}
             >
-              <span className="text-lg">{category.name}</span>
+              <span className="text-base">{category.name}</span>
             </button>
           )
         })}
