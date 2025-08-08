@@ -1,6 +1,5 @@
 import React from 'react';
 import type { CategoryFromDB } from '@/lib/types';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { UtensilsCrossed, CupSoda, CakeSlice, Flame, Fish, Sparkles } from 'lucide-react';
 
@@ -17,29 +16,30 @@ const iconMap: { [key: string]: React.ElementType } = {
 
 interface CategoryListProps {
   categories: CategoryFromDB[];
-  selectedCategory: string;
-  setSelectedCategory: (id: string) => void;
+  onCategorySelect: (id: string) => void;
 }
 
-export default function CategoryList({ categories, selectedCategory, setSelectedCategory }: CategoryListProps) {
+export default function CategoryList({ categories, onCategorySelect }: CategoryListProps) {
   return (
-    <div className="mb-6 flex flex-wrap gap-3">
-      {categories.map((category) => {
-        const Icon = iconMap[category.iconName] || iconMap.default;
-        return (
-          <Button
-            key={category.id}
-            onClick={() => setSelectedCategory(category.id)}
-            variant={selectedCategory === category.id ? "secondary" : "ghost"}
-            className={cn(
-              "h-12 rounded-lg text-base font-semibold transition-all duration-200 ease-in-out",
-            )}
-          >
-            <Icon className="mr-2 h-5 w-5" />
-            {category.name}
-          </Button>
-        )
-      })}
+    <div>
+      <h2 className="mb-6 font-headline text-3xl font-bold">Select a Category</h2>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {categories.map((category) => {
+          const Icon = iconMap[category.iconName] || iconMap.default;
+          return (
+            <button
+              key={category.id}
+              onClick={() => onCategorySelect(category.id)}
+              className={cn(
+                "group flex h-24 items-center justify-start gap-4 rounded-md border bg-card p-6 text-left text-xl font-bold text-card-foreground shadow-sm transition-all hover:bg-secondary hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+              )}
+            >
+              <Icon className="h-8 w-8 text-muted-foreground transition-transform group-hover:scale-110" />
+              <span>{category.name}</span>
+            </button>
+          )
+        })}
+      </div>
     </div>
   );
 }
