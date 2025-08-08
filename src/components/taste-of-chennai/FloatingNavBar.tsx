@@ -3,7 +3,7 @@
 
 import { useView } from "@/contexts/ViewContext";
 import { Button } from "@/components/ui/button";
-import { Home, ListOrdered, Utensils, Zap } from "lucide-react";
+import { Home, ListOrdered, Utensils } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { View } from "@/lib/types";
 import { useCart } from "@/contexts/CartContext";
@@ -26,7 +26,7 @@ export default function FloatingNavBar() {
                         key={item.view}
                         variant="ghost"
                         className={cn(
-                            "flex flex-col h-16 w-16 rounded-full transition-all duration-300 ease-in-out",
+                            "flex flex-col h-16 w-20 rounded-full transition-all duration-300 ease-in-out px-4",
                             currentView === item.view ? "bg-primary/10 text-primary" : "text-muted-foreground"
                         )}
                         onClick={() => setView(item.view)}
