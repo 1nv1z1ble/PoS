@@ -5,10 +5,10 @@ import Header from '@/components/taste-of-chennai/Header';
 import CategoryList from '@/components/taste-of-chennai/CategoryList';
 import MenuList from '@/components/taste-of-chennai/MenuList';
 import Cart from '@/components/taste-of-chennai/Cart';
-import type { Category, MenuItem } from '@/lib/types';
+import type { CategoryFromDB, MenuItem } from '@/lib/types';
 
 interface PosPageClientProps {
-  categories: Category[];
+  categories: CategoryFromDB[];
   menuItems: MenuItem[];
 }
 

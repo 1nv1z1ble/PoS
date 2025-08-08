@@ -4,6 +4,12 @@ export type Category = {
   icon: React.ElementType;
 };
 
+export type CategoryFromDB = {
+  id: string;
+  name: string;
+  iconName: string;
+}
+
 export type MenuItem = {
   id: string;
   name: string;

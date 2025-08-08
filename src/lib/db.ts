@@ -1,7 +1,7 @@
 'use server';
 
 import { Pool } from 'pg';
-import type { Category, MenuItem } from './types';
+import type { Category, CategoryFromDB, MenuItem } from './types';
 import { UtensilsCrossed, CupSoda, CakeSlice, Flame, Fish, Sparkles } from 'lucide-react';
 
 const iconMap: { [key: string]: React.ElementType } = {
@@ -28,19 +28,19 @@ function getPool() {
   return pool;
 }
 
-export async function getCategories(): Promise<Category[]> {
+export async function getCategories(): Promise<CategoryFromDB[]> {
   const pool = getPool();
   const res = await pool.query('SELECT id, name FROM category');
   return res.rows.map(row => ({
-    ...row,
     id: String(row.id),
-    icon: iconMap[row.name.toLowerCase().replace(' ', '-')] || iconMap.default,
+    name: row.name,
+    iconName: row.name.toLowerCase().replace(' ', '-') || 'default',
   }));
 }
 
 export async function getMenuItems(): Promise<MenuItem[]> {
   const pool = getPool();
-  const res = await pool.query(`
+    const res = await pool.query(`
     SELECT 
       id, 
       name, 
@@ -55,9 +55,9 @@ export async function getMenuItems(): Promise<MenuItem[]> {
     name: row.name,
     price: parseFloat(row.price),
     category: String(row.categoryid),
-    isAvailable: true, 
-    isVegetarian: false,
-    image: 'https://placehold.co/300x200.png',
+    isAvailable: true,
+    isVegetarian: false, // Defaulting to false as we don't have this info
+    image: `https://placehold.co/300x300.png`,
     dataAiHint: row.name.toLowerCase(),
   }));
 }
