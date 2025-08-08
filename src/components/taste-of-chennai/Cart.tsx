@@ -9,9 +9,6 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Plus, Minus, Trash2, ShoppingCart, Percent, PoundSterling, X, Pencil, Ticket, Utensils, Truck, ShoppingBag, CreditCard, Banknote, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import type { CartItem, Order, OrderType, DiscountType, PaymentMethod } from '@/lib/types';
-import CartViewSelector, { CartView } from './CartViewSelector';
-import CompletedOrdersView from './CompletedOrdersView';
-import DineInOrdersView from './DineInOrdersView';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -34,18 +31,15 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 interface CartProps {
     onOrderPlaced: (order: Order, orderType: OrderType) => void;
-    completedOrders: Order[];
-    dineInOrders: Order[];
 }
 
 type CheckoutStep = 'orderType' | 'deliveryAddress' | 'paymentMethod' | 'cashPayment' | 'cardPayment';
 type AddressStatus = 'idle' | 'loading' | 'valid' | 'invalid';
 
 
-export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: CartProps) {
+export default function Cart({ onOrderPlaced }: CartProps) {
   const { state, dispatch } = useCart();
   const { items, subtotal, total, comment, discountType, discountValue, discountAmount, deliveryFee } = state;
-  const [cartView, setCartView] = useState<CartView>('ongoing');
   const [isCheckoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutStep, setCheckoutStep] = useState<CheckoutStep>('orderType');
   const [selectedOrderType, setSelectedOrderType] = useState<OrderType | null>(null);
@@ -347,147 +341,141 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
 
 
   return (
-    <div className="flex h-full flex-col">
-      <CartViewSelector selectedView={cartView} onSelectView={setCartView} />
-
-      {cartView === 'ongoing' && (
-        <>
-          <ScrollArea className="flex-1">
-            <div className="p-4">
-              {items.length === 0 ? (
-                <div className="flex h-full min-h-[300px] flex-col items-center justify-center text-center text-muted-foreground">
-                  <ShoppingCart className="h-16 w-16" />
-                  <p className="mt-4 text-lg font-semibold">Your cart is empty</p>
-                  <p className="text-sm">Add items from the menu to get started.</p>
-                </div>
-              ) : (
-                <ul className="space-y-4">
-                  {items.map((item) => <CartItemRow key={item.id} item={item} />)}
-                </ul>
-              )}
+    <div className="flex h-full flex-col bg-background border-l">
+        <div className="p-4 border-b">
+            <h2 className="text-2xl font-bold text-center">Current Order</h2>
+        </div>
+        <ScrollArea className="flex-1">
+        <div className="p-4">
+            {items.length === 0 ? (
+            <div className="flex h-full min-h-[300px] flex-col items-center justify-center text-center text-muted-foreground">
+                <ShoppingCart className="h-16 w-16" />
+                <p className="mt-4 text-lg font-semibold">Your cart is empty</p>
+                <p className="text-sm">Add items from the menu to get started.</p>
             </div>
-          </ScrollArea>
+            ) : (
+            <ul className="space-y-4">
+                {items.map((item) => <CartItemRow key={item.id} item={item} />)}
+            </ul>
+            )}
+        </div>
+        </ScrollArea>
 
-          {items.length > 0 && (
-            <div className="mt-auto border-t p-4">
-               <div className="grid grid-cols-2 gap-2 mb-4">
-                 <Dialog>
-                    <DialogTrigger asChild>
-                        <Button variant="outline" size="sm"><Pencil className="mr-2 h-3 w-3" /> Comment</Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>Add Order Comment</DialogTitle>
-                        </DialogHeader>
-                        <Textarea 
-                            id="comments"
-                            placeholder="Add any special instructions..."
-                            value={comment}
-                            onChange={(e) => dispatch({ type: 'SET_COMMENT', payload: e.target.value })}
-                            className="mt-1 min-h-[100px]"
-                        />
-                        <DialogFooter>
-                          <DialogClose asChild>
-                            <Button>Save</Button>
-                          </DialogClose>
-                        </DialogFooter>
-                    </DialogContent>
-                 </Dialog>
-                 <Dialog>
-                    <DialogTrigger asChild>
-                         <Button variant="outline" size="sm"><Ticket className="mr-2 h-3 w-3" /> Discount</Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>Apply Discount</DialogTitle>
-                        </DialogHeader>
-                         <div>
-                            <Label>Discount Type</Label>
-                            <div className="flex items-center justify-center space-x-2 mt-2">
-                                <Label htmlFor="discount-type" className="flex items-center gap-1 text-sm"><PoundSterling className="h-4 w-4" /> Fixed</Label>
-                                <Switch
-                                    id="discount-type"
-                                    checked={discountType === 'percentage'}
-                                    onCheckedChange={handleDiscountTypeChange}
-                                />
-                                <Label htmlFor="discount-type" className="flex items-center gap-1 text-sm"><Percent className="h-4 w-4" /> Percent</Label>
-                            </div>
-                         </div>
-                         <div>
-                            <Label>Value</Label>
-                             <Input 
-                                type="number" 
-                                placeholder="0"
-                                value={discountValue || ''}
-                                onChange={handleDiscountValueChange}
-                                className="mt-1"
-                            />
-                         </div>
-                        <DialogFooter>
-                          <Button variant="ghost" onClick={() => dispatch({type: 'CLEAR_DISCOUNT'})}>
-                            Clear Discount
-                          </Button>
-                           <DialogClose asChild>
-                              <Button>Apply</Button>
-                            </DialogClose>
-                        </DialogFooter>
-                    </DialogContent>
-                 </Dialog>
-              </div>
-              
-               {comment && <p className="text-xs text-muted-foreground p-2 border rounded-md mb-2"><b>Comment:</b> {comment}</p>}
-              
-              <Separator className="my-2" />
-
-              <div className="space-y-1 text-sm">
-                <div className="flex justify-between">
-                  <span>Subtotal</span>
-                  <span className="font-medium">£{subtotal.toFixed(2)}</span>
-                </div>
-                 {discountAmount > 0 && (
-                    <div className="flex justify-between text-destructive text-xs">
-                        <span>Discount ({discountType === 'percentage' ? `${discountValue}%` : `£${discountValue.toFixed(2)}`})</span>
-                        <span className="font-medium">-£{discountAmount.toFixed(2)}</span>
-                    </div>
-                )}
-                {deliveryFee > 0 && (
-                    <div className="flex justify-between text-sky-600 text-xs">
-                        <span>Delivery Fee</span>
-                        <span className="font-medium">+£{deliveryFee.toFixed(2)}</span>
-                    </div>
-                )}
-                <Separator className="my-1 bg-border/50" />
-                <div className="flex justify-between text-lg font-bold text-foreground">
-                  <span>Total</span>
-                  <span>£{total.toFixed(2)}</span>
-                </div>
-              </div>
-              <div className="mt-4 grid grid-cols-1 gap-4">
-                <Dialog open={isCheckoutOpen} onOpenChange={(open) => {
-                  if (!open) resetCheckout();
-                  setCheckoutOpen(open);
-                }}>
-                  <DialogTrigger asChild>
-                    <Button size="lg" className="h-12 text-base font-bold">Checkout</Button>
-                  </DialogTrigger>
-                  <DialogContent 
-                    className={cn(
-                        "shadow-neumorphic-lg transition-all duration-300", 
-                        checkoutStep === 'cashPayment' ? 'max-w-md' : 'max-w-lg',
-                        addressStatus === 'valid' && 'shadow-[0_0_30px_5px] shadow-green-500/50',
-                        addressStatus === 'invalid' && validationResult?.error && 'shadow-[0_0_30px_5px] shadow-red-500/50',
-                    )}>
-                       {getDialogContent()}
-                  </DialogContent>
+        {items.length > 0 && (
+        <div className="mt-auto border-t p-4">
+            <div className="grid grid-cols-2 gap-2 mb-4">
+                <Dialog>
+                <DialogTrigger asChild>
+                    <Button variant="outline" size="sm"><Pencil className="mr-2 h-3 w-3" /> Comment</Button>
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Add Order Comment</DialogTitle>
+                    </DialogHeader>
+                    <Textarea 
+                        id="comments"
+                        placeholder="Add any special instructions..."
+                        value={comment}
+                        onChange={(e) => dispatch({ type: 'SET_COMMENT', payload: e.target.value })}
+                        className="mt-1 min-h-[100px]"
+                    />
+                    <DialogFooter>
+                        <DialogClose asChild>
+                        <Button>Save</Button>
+                        </DialogClose>
+                    </DialogFooter>
+                </DialogContent>
                 </Dialog>
-              </div>
+                <Dialog>
+                <DialogTrigger asChild>
+                        <Button variant="outline" size="sm"><Ticket className="mr-2 h-3 w-3" /> Discount</Button>
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Apply Discount</DialogTitle>
+                    </DialogHeader>
+                        <div>
+                        <Label>Discount Type</Label>
+                        <div className="flex items-center justify-center space-x-2 mt-2">
+                            <Label htmlFor="discount-type" className="flex items-center gap-1 text-sm"><PoundSterling className="h-4 w-4" /> Fixed</Label>
+                            <Switch
+                                id="discount-type"
+                                checked={discountType === 'percentage'}
+                                onCheckedChange={handleDiscountTypeChange}
+                            />
+                            <Label htmlFor="discount-type" className="flex items-center gap-1 text-sm"><Percent className="h-4 w-4" /> Percent</Label>
+                        </div>
+                        </div>
+                        <div>
+                        <Label>Value</Label>
+                            <Input 
+                            type="number" 
+                            placeholder="0"
+                            value={discountValue || ''}
+                            onChange={handleDiscountValueChange}
+                            className="mt-1"
+                        />
+                        </div>
+                    <DialogFooter>
+                        <Button variant="ghost" onClick={() => dispatch({type: 'CLEAR_DISCOUNT'})}>
+                        Clear Discount
+                        </Button>
+                        <DialogClose asChild>
+                            <Button>Apply</Button>
+                        </DialogClose>
+                    </DialogFooter>
+                </DialogContent>
+                </Dialog>
             </div>
-          )}
-        </>
-      )}
+            
+            {comment && <p className="text-xs text-muted-foreground p-2 border rounded-md mb-2"><b>Comment:</b> {comment}</p>}
+            
+            <Separator className="my-2" />
 
-      {cartView === 'completed' && <CompletedOrdersView orders={completedOrders} />}
-      {cartView === 'dine-in' && <DineInOrdersView orders={dineInOrders} activeOrder={null} onSelectOrder={() => {}} />}
+            <div className="space-y-1 text-sm">
+            <div className="flex justify-between">
+                <span>Subtotal</span>
+                <span className="font-medium">£{subtotal.toFixed(2)}</span>
+            </div>
+                {discountAmount > 0 && (
+                <div className="flex justify-between text-destructive text-xs">
+                    <span>Discount ({discountType === 'percentage' ? `${discountValue}%` : `£${discountValue.toFixed(2)}`})</span>
+                    <span className="font-medium">-£{discountAmount.toFixed(2)}</span>
+                </div>
+            )}
+            {deliveryFee > 0 && (
+                <div className="flex justify-between text-sky-600 text-xs">
+                    <span>Delivery Fee</span>
+                    <span className="font-medium">+£{deliveryFee.toFixed(2)}</span>
+                </div>
+            )}
+            <Separator className="my-1 bg-border/50" />
+            <div className="flex justify-between text-lg font-bold text-foreground">
+                <span>Total</span>
+                <span>£{total.toFixed(2)}</span>
+            </div>
+            </div>
+            <div className="mt-4 grid grid-cols-1 gap-4">
+            <Dialog open={isCheckoutOpen} onOpenChange={(open) => {
+                if (!open) resetCheckout();
+                setCheckoutOpen(open);
+            }}>
+                <DialogTrigger asChild>
+                <Button size="lg" className="h-12 text-base font-bold">Checkout</Button>
+                </DialogTrigger>
+                <DialogContent 
+                className={cn(
+                    "shadow-neumorphic-lg transition-all duration-300", 
+                    checkoutStep === 'cashPayment' ? 'max-w-md' : 'max-w-lg',
+                    addressStatus === 'valid' && 'shadow-[0_0_30px_5px] shadow-green-500/50',
+                    addressStatus === 'invalid' && validationResult?.error && 'shadow-[0_0_30px_5px] shadow-red-500/50',
+                )}>
+                    {getDialogContent()}
+                </DialogContent>
+            </Dialog>
+            </div>
+        </div>
+        )}
     </div>
   );
 }

@@ -8,19 +8,25 @@ import { cn } from '@/lib/utils';
 
 interface DineInOrdersViewProps {
   orders: Order[];
-  activeOrder: string | null;
-  onSelectOrder: (orderId: string | null) => void;
 }
 
-export default function DineInOrdersView({ orders, activeOrder, onSelectOrder }: DineInOrdersViewProps) {
+export default function DineInOrdersView({ orders }: DineInOrdersViewProps) {
+    const [activeOrder, setActiveOrder] = React.useState<string | null>(null);
+
+    const onSelectOrder = (orderId: string | null) => {
+        setActiveOrder(orderId);
+    }
+
   return (
-    <div className="flex-1 p-4">
-        <h2 className="text-xl font-bold mb-4">Dine-In Orders</h2>
-        {orders.length === 0 ? (
-            <p className="text-muted-foreground text-center mt-10">No active dine-in orders.</p>
-        ) : (
-            <ScrollArea className="h-[calc(100vh-150px)]">
-                <div className="space-y-4">
+    <ScrollArea className="h-full">
+        <div className="p-4 md:p-6">
+            <h2 className="text-2xl font-bold mb-4">Dine-In Tables</h2>
+            {orders.length === 0 ? (
+                <div className="flex items-center justify-center h-[calc(100vh-200px)]">
+                    <p className="text-muted-foreground text-center mt-10">No active dine-in orders.</p>
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                     {orders.map(order => (
                     <Card 
                         key={order.id} 
@@ -42,8 +48,8 @@ export default function DineInOrdersView({ orders, activeOrder, onSelectOrder }:
                     </Card>
                     ))}
                 </div>
-            </ScrollArea>
-        )}
-    </div>
+            )}
+        </div>
+    </ScrollArea>
   );
 }

@@ -53,4 +53,4 @@ export type Order = {
     deliveryFee?: number;
 }
 
-    
+export type View = 'menu' | 'orders' | 'tables';
