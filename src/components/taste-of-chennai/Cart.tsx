@@ -7,7 +7,7 @@ import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Plus, Minus, Trash2, ShoppingCart, Percent, PoundSterling, X, Pencil, Ticket, Utensils, Truck, ShoppingBag, CreditCard, Banknote } from 'lucide-react';
+import { Plus, Minus, Trash2, ShoppingCart, Percent, PoundSterling, X, Pencil, Ticket, Utensils, Truck, ShoppingBag, CreditCard, Banknote, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import type { CartItem, Order, OrderType, DiscountType, PaymentMethod } from '@/lib/types';
 import CartViewSelector, { CartView } from './CartViewSelector';
 import CompletedOrdersView from './CompletedOrdersView';
@@ -26,7 +26,9 @@ import {
   DialogClose,
 } from "@/components/ui/dialog"
 import Keypad from './Keypad';
+import StripePayment from './StripePayment';
 import { cn } from '@/lib/utils';
+import { validateAddress } from '@/ai/flows/validateAddress';
 
 interface CartProps {
     onOrderPlaced: (order: Order, orderType: OrderType) => void;
@@ -34,7 +36,9 @@ interface CartProps {
     dineInOrders: Order[];
 }
 
-type CheckoutStep = 'orderType' | 'paymentMethod' | 'cashPayment';
+type CheckoutStep = 'orderType' | 'deliveryAddress' | 'paymentMethod' | 'cashPayment' | 'cardPayment';
+type AddressStatus = 'idle' | 'loading' | 'valid' | 'invalid';
+
 
 export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: CartProps) {
   const { state, dispatch } = useCart();
@@ -44,6 +48,9 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
   const [checkoutStep, setCheckoutStep] = useState<CheckoutStep>('orderType');
   const [selectedOrderType, setSelectedOrderType] = useState<OrderType | null>(null);
   const [cashGivenString, setCashGivenString] = useState('');
+  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [addressStatus, setAddressStatus] = useState<AddressStatus>('idle');
+
 
   const handleCheckout = (paymentMethod: PaymentMethod) => {
     if(items.length === 0 || !selectedOrderType) {
@@ -62,6 +69,7 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
         comment: comment,
         discount: discountAmount,
         paymentMethod: paymentMethod,
+        address: selectedOrderType === 'Delivery' ? deliveryAddress : undefined,
     };
 
     onOrderPlaced(newOrder, selectedOrderType);
@@ -81,22 +89,42 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
 
   const handleOrderTypeSelect = (orderType: OrderType) => {
     setSelectedOrderType(orderType);
-    setCheckoutStep('paymentMethod');
+    if (orderType === 'Delivery') {
+      setCheckoutStep('deliveryAddress');
+    } else {
+      setCheckoutStep('paymentMethod');
+    }
   }
+
+  const handleAddressCheck = async () => {
+    if (!deliveryAddress) return;
+    setAddressStatus('loading');
+    try {
+      const result = await validateAddress(deliveryAddress);
+      setAddressStatus(result.isDeliverable ? 'valid' : 'invalid');
+    } catch (error) {
+      console.error("Address validation failed", error);
+      setAddressStatus('invalid');
+    }
+  };
   
   const handlePaymentMethodSelect = (paymentMethod: PaymentMethod) => {
     if (paymentMethod === 'Cash') {
       setCheckoutStep('cashPayment');
     } else {
-      handleCheckout('Card');
+      setCheckoutStep('cardPayment');
     }
   }
   
   const resetCheckout = () => {
     setCheckoutOpen(false);
-    setCheckoutStep('orderType');
-    setSelectedOrderType(null);
-    setCashGivenString('');
+    setTimeout(() => {
+        setCheckoutStep('orderType');
+        setSelectedOrderType(null);
+        setCashGivenString('');
+        setDeliveryAddress('');
+        setAddressStatus('idle');
+    }, 300);
   }
   
   const cashGiven = parseFloat(cashGivenString) || 0;
@@ -119,6 +147,146 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
   const handleKeypadClear = () => {
     setCashGivenString('');
   }
+
+  const getDialogContent = () => {
+    switch (checkoutStep) {
+        case 'orderType':
+            return (
+                 <>
+                    <DialogHeader>
+                        <DialogTitle>Select Order Type</DialogTitle>
+                    </DialogHeader>
+                    <div className="grid grid-cols-3 gap-4 py-4">
+                    <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Dine-In')}>
+                        <Utensils className="h-8 w-8" />
+                        Dine-In
+                    </Button>
+                    <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Takeaway')}>
+                        <ShoppingBag className="h-8 w-8" />
+                        Takeaway
+                    </Button>
+                    <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Delivery')}>
+                        <Truck className="h-8 w-8" />
+                        Delivery
+                    </Button>
+                    </div>
+                </>
+            );
+        case 'deliveryAddress':
+            const AddressIcon = addressStatus === 'valid' ? CheckCircle : addressStatus === 'invalid' ? XCircle : Loader2;
+            const iconColor = addressStatus === 'valid' ? 'text-green-500' : addressStatus === 'invalid' ? 'text-red-500' : 'text-muted-foreground';
+
+            return (
+                <>
+                    <DialogHeader>
+                        <DialogTitle>Delivery Address</DialogTitle>
+                    </DialogHeader>
+                    {addressStatus === 'idle' || addressStatus === 'loading' ? (
+                        <div className="space-y-4 py-4">
+                             <div>
+                                <Label htmlFor="address">Customer Address</Label>
+                                <Input 
+                                    id="address"
+                                    value={deliveryAddress}
+                                    onChange={(e) => setDeliveryAddress(e.target.value)}
+                                    placeholder="e.g., 10 Downing Street, London"
+                                    className="mt-1"
+                                />
+                             </div>
+                             <Button onClick={handleAddressCheck} className="w-full" disabled={addressStatus === 'loading'}>
+                                {addressStatus === 'loading' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                Check Address
+                             </Button>
+                        </div>
+                    ) : (
+                        <div className="flex flex-col items-center justify-center py-8 text-center">
+                            <AddressIcon className={cn("h-20 w-20 mb-4", iconColor, addressStatus === 'loading' && 'animate-spin')} />
+                            <p className="text-lg font-semibold">
+                                {addressStatus === 'valid' ? 'Address is deliverable!' : 'Address is outside our delivery area.'}
+                            </p>
+                        </div>
+                    )}
+                    <DialogFooter>
+                        <Button variant="ghost" onClick={() => { setCheckoutStep('orderType'); setAddressStatus('idle'); }}>Back</Button>
+                        {addressStatus === 'valid' && <Button onClick={() => setCheckoutStep('paymentMethod')}>Continue</Button>}
+                        {addressStatus === 'invalid' && <Button onClick={() => setAddressStatus('idle')}>Try Again</Button>}
+                    </DialogFooter>
+                </>
+            );
+        case 'paymentMethod':
+            return (
+                <>
+                    <DialogHeader>
+                        <DialogTitle>Select Payment Method</DialogTitle>
+                    </DialogHeader>
+                    <div className="grid grid-cols-2 gap-4 py-4">
+                    <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handlePaymentMethodSelect('Cash')}>
+                        <Banknote className="h-8 w-8" />
+                        Cash
+                    </Button>
+                    <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handlePaymentMethodSelect('Card')}>
+                        <CreditCard className="h-8 w-8" />
+                        Card
+                    </Button>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="ghost" onClick={() => setCheckoutStep('orderType')}>Back</Button>
+                    </DialogFooter>
+                </>
+            );
+        case 'cashPayment':
+            return (
+                 <div className="grid grid-cols-2 gap-4">
+                   <div className="col-span-2">
+                     <DialogHeader>
+                        <DialogTitle>Cash Payment</DialogTitle>
+                    </DialogHeader>
+                   </div>
+                   
+                   <div className="space-y-4">
+                     <div className="space-y-2 rounded-lg p-2 shadow-neumorphic-sm-inset">
+                        <Label>Amount Received</Label>
+                        <Input 
+                            readOnly
+                            value={`£${cashGivenString || '0.00'}`}
+                            className="text-2xl h-14 text-right font-bold bg-transparent border-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                        />
+                     </div>
+                    <div className="text-center bg-transparent p-4 rounded-lg">
+                        <p className="text-lg font-medium text-foreground/80">Change to give:</p>
+                        <p className="text-4xl font-bold text-primary">£{changeToGive.toFixed(2)}</p>
+                    </div>
+                    <div className="grid grid-cols-1 gap-2">
+                       <Button variant="ghost" onClick={() => setCheckoutStep('paymentMethod')}>Back</Button>
+                       <Button 
+                            onClick={() => handleCheckout('Cash')} 
+                            disabled={cashGiven === null || cashGiven < total}
+                            size="lg"
+                            className="h-16 text-lg"
+                        >
+                            Complete Order
+                        </Button>
+                    </div>
+                   </div>
+
+                   <Keypad
+                      onKeyPress={handleKeypadPress}
+                      onDelete={handleKeypadDelete}
+                      onClear={handleKeypadClear}
+                    />
+                </div>
+            );
+        case 'cardPayment':
+             return (
+                <StripePayment
+                    amount={total}
+                    onSuccess={() => handleCheckout('Card')}
+                    onCancel={() => setCheckoutStep('paymentMethod')}
+                />
+            );
+    }
+  }
+
 
   return (
     <div className="flex h-full flex-col">
@@ -238,89 +406,14 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                   <DialogTrigger asChild>
                     <Button size="lg" className="h-12 text-base font-bold">Checkout</Button>
                   </DialogTrigger>
-                  <DialogContent className={cn("shadow-neumorphic-lg", checkoutStep === 'cashPayment' ? 'max-w-md' : 'max-w-lg')}>
-                      {checkoutStep === 'orderType' && (
-                          <>
-                            <DialogHeader>
-                                <DialogTitle>Select Order Type</DialogTitle>
-                            </DialogHeader>
-                            <div className="grid grid-cols-3 gap-4 py-4">
-                            <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Dine-In')}>
-                                <Utensils className="h-8 w-8" />
-                                Dine-In
-                            </Button>
-                            <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Takeaway')}>
-                                <ShoppingBag className="h-8 w-8" />
-                                Takeaway
-                            </Button>
-                            <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Delivery')}>
-                                <Truck className="h-8 w-8" />
-                                Delivery
-                            </Button>
-                            </div>
-                         </>
-                      )}
-                       {checkoutStep === 'paymentMethod' && (
-                          <>
-                            <DialogHeader>
-                                <DialogTitle>Select Payment Method</DialogTitle>
-                            </DialogHeader>
-                            <div className="grid grid-cols-2 gap-4 py-4">
-                            <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handlePaymentMethodSelect('Cash')}>
-                                <Banknote className="h-8 w-8" />
-                                Cash
-                            </Button>
-                            <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handlePaymentMethodSelect('Card')}>
-                                <CreditCard className="h-8 w-8" />
-                                Card
-                            </Button>
-                            </div>
-                            <DialogFooter>
-                                <Button variant="ghost" onClick={() => setCheckoutStep('orderType')}>Back</Button>
-                            </DialogFooter>
-                         </>
-                      )}
-                      {checkoutStep === 'cashPayment' && (
-                        <div className="grid grid-cols-2 gap-4">
-                           <div className="col-span-2">
-                             <DialogHeader>
-                                <DialogTitle>Cash Payment</DialogTitle>
-                            </DialogHeader>
-                           </div>
-                           
-                           <div className="space-y-4">
-                             <div className="space-y-2 rounded-lg p-2 shadow-neumorphic-sm-inset">
-                                <Label>Amount Received</Label>
-                                <Input 
-                                    readOnly
-                                    value={`£${cashGivenString || '0.00'}`}
-                                    className="text-2xl h-14 text-right font-bold bg-transparent border-none focus-visible:ring-0 focus-visible:ring-offset-0"
-                                />
-                             </div>
-                             <div className="text-center bg-transparent p-4 rounded-lg">
-                                <p className="text-lg font-medium text-foreground/80">Change to give:</p>
-                                <p className="text-4xl font-bold text-primary">£{changeToGive.toFixed(2)}</p>
-                            </div>
-                            <div className="grid grid-cols-1 gap-2">
-                               <Button variant="ghost" onClick={() => setCheckoutStep('paymentMethod')}>Back</Button>
-                               <Button 
-                                    onClick={() => handleCheckout('Cash')} 
-                                    disabled={cashGiven === null || cashGiven < total}
-                                    size="lg"
-                                    className="h-16 text-lg"
-                                >
-                                    Complete Order
-                                </Button>
-                            </div>
-                           </div>
-
-                           <Keypad
-                              onKeyPress={handleKeypadPress}
-                              onDelete={handleKeypadDelete}
-                              onClear={handleKeypadClear}
-                            />
-                        </div>
-                      )}
+                  <DialogContent 
+                    className={cn(
+                        "shadow-neumorphic-lg transition-all duration-300", 
+                        checkoutStep === 'cashPayment' ? 'max-w-md' : 'max-w-lg',
+                        addressStatus === 'valid' && 'shadow-[0_0_30px_5px] shadow-green-500/50',
+                        addressStatus === 'invalid' && 'shadow-[0_0_30px_5px] shadow-red-500/50',
+                    )}>
+                       {getDialogContent()}
                   </DialogContent>
                 </Dialog>
               </div>

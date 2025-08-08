@@ -48,4 +48,7 @@ export type Order = {
     comment?: string;
     discount?: number;
     paymentMethod?: PaymentMethod;
+    address?: string;
 }
+
+    
