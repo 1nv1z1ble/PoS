@@ -3,14 +3,13 @@
 import React from 'react';
 import type { Order, OrderStatus } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Utensils, ShoppingBag, Truck, CheckCircle, Ban, Hourglass } from 'lucide-react';
+import { Utensils, ShoppingBag, Truck, CheckCircle, Ban, Hourglass, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { updateOrderStatus } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import CompletedOrdersView from './CompletedOrdersView';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 interface OrdersViewProps {
   orders: Order[];
@@ -27,7 +26,7 @@ function OngoingOrdersView({ orders, onStatusUpdate }: { orders: Order[], onStat
     const { toast } = useToast();
 
     const handleUpdateStatus = async (e: React.MouseEvent<HTMLButtonElement>, orderId: string, status: OrderStatus) => {
-        e.stopPropagation(); // Prevent accordion from toggling
+        e.stopPropagation(); // Prevent dialog from opening
         const result = await updateOrderStatus(orderId, status);
         if (result.success) {
             onStatusUpdate(orderId, status);
@@ -52,12 +51,14 @@ function OngoingOrdersView({ orders, onStatusUpdate }: { orders: Order[], onStat
             <p className="text-muted-foreground text-center">No ongoing orders.</p>
           </div>
         ) : (
-          <Accordion type="multiple" className="space-y-2">
+          <div className="space-y-2">
               {orders.map(order => {
                 const Icon = orderTypeIcons[order.orderType] || Hourglass;
                 return (
-                    <AccordionItem value={order.id} key={order.id} className="bg-card border-none rounded-lg shadow-neumorphic-sm">
-                        <AccordionTrigger className="p-4 hover:no-underline rounded-lg">
+                  <Dialog key={order.id}>
+                    <div className="flex items-center gap-2 bg-card border-none rounded-lg shadow-neumorphic-sm p-2">
+                      <DialogTrigger asChild>
+                        <div className="flex-1 p-2 rounded-lg hover:bg-muted/50 cursor-pointer">
                             <div className="flex items-center gap-4 w-full">
                                 <Icon className="h-8 w-8 text-muted-foreground" />
                                 <div className="flex-1 text-left">
@@ -66,30 +67,39 @@ function OngoingOrdersView({ orders, onStatusUpdate }: { orders: Order[], onStat
                                     {order.orderType} - {new Date(order.createdAt).toLocaleTimeString()}
                                 </p>
                                 </div>
-                                 <div className="flex items-center gap-2 pr-4">
-                                    <Button size="sm" variant="destructive" onClick={(e) => handleUpdateStatus(e, order.id, 'Cancelled')}>Cancel</Button>
-                                    <Button size="sm" variant="outline" onClick={(e) => handleUpdateStatus(e, order.id, 'Ready')}>Ready</Button>
-                                    <Button size="sm" variant="default" onClick={(e) => handleUpdateStatus(e, order.id, 'Completed')}>Done</Button>
-                                </div>
                             </div>
-                        </AccordionTrigger>
-                        <AccordionContent className="p-4 pt-0">
-                            <div className="border-t pt-4">
-                                <ul className="text-sm space-y-1">
-                                {order.items.map(item => (
-                                    <li key={item.id} className="flex justify-between">
-                                    <span>{item.quantity}x {item.name}</span>
-                                    <span>£{(item.price * item.quantity).toFixed(2)}</span>
-                                    </li>
-                                ))}
-                                </ul>
-                                <p className="text-right font-bold mt-2 text-base border-t pt-2">Total: £{order.total.toFixed(2)}</p>
-                           </div>
-                        </AccordionContent>
-                    </AccordionItem>
+                        </div>
+                      </DialogTrigger>
+                      <div className="flex items-center gap-2 pr-2">
+                          <Button size="sm" variant="destructive" onClick={(e) => handleUpdateStatus(e, order.id, 'Cancelled')}>Cancel</Button>
+                          <Button size="icon" variant="outline" onClick={(e) => handleUpdateStatus(e, order.id, 'Ready')}>
+                            <Check className="h-5 w-5" />
+                          </Button>
+                          <Button size="icon" variant="default" onClick={(e) => handleUpdateStatus(e, order.id, 'Completed')}>
+                            <CheckCircle className="h-5 w-5" />
+                          </Button>
+                      </div>
+                    </div>
+                    <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>Order #{order.id.slice(-6)}</DialogTitle>
+                        </DialogHeader>
+                        <div className="border-t pt-4">
+                            <ul className="text-sm space-y-1">
+                            {order.items.map(item => (
+                                <li key={item.id} className="flex justify-between">
+                                <span>{item.quantity}x {item.name}</span>
+                                <span>£{(item.price * item.quantity).toFixed(2)}</span>
+                                </li>
+                            ))}
+                            </ul>
+                            <p className="text-right font-bold mt-2 text-base border-t pt-2">Total: £{order.total.toFixed(2)}</p>
+                       </div>
+                    </DialogContent>
+                  </Dialog>
                 )
               })}
-            </Accordion>
+            </div>
         )}
       </div>
     </ScrollArea>

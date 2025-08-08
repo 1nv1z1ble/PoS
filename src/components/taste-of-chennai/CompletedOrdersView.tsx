@@ -3,7 +3,7 @@ import React from 'react';
 import type { Order } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { CheckCircle, Ban } from 'lucide-react';
 
@@ -20,10 +20,11 @@ export default function CompletedOrdersView({ orders }: CompletedOrdersViewProps
             <p className="text-muted-foreground text-center mt-10">No completed orders yet.</p>
           </div>
         ) : (
-          <Accordion type="multiple" className="space-y-2">
+          <div className="space-y-2">
               {orders.map(order => (
-                <AccordionItem value={order.id} key={order.id} className="bg-muted/50 border-none rounded-lg shadow-neumorphic-sm">
-                    <AccordionTrigger className="p-4 hover:no-underline rounded-lg">
+                <Dialog key={order.id}>
+                  <DialogTrigger asChild>
+                    <div className="bg-muted/50 border-none rounded-lg shadow-neumorphic-sm p-4 hover:bg-muted/80 cursor-pointer">
                         <div className="flex items-center gap-4 w-full">
                             {order.status === 'Completed' ? 
                                 <CheckCircle className="h-8 w-8 text-green-500" /> : 
@@ -39,23 +40,27 @@ export default function CompletedOrdersView({ orders }: CompletedOrdersViewProps
                                 </p>
                             </div>
                         </div>
-                    </AccordionTrigger>
-                    <AccordionContent className="p-4 pt-0">
-                       <div className="border-t pt-4">
-                            <ul className="text-sm">
-                            {order.items.map(item => (
-                                <li key={item.id} className="flex justify-between">
-                                <span>{item.quantity}x {item.name}</span>
-                                <span>£{(item.price * item.quantity).toFixed(2)}</span>
-                                </li>
-                            ))}
-                            </ul>
-                            <p className="text-right font-bold mt-2 text-base">Total: £{order.total.toFixed(2)}</p>
-                        </div>
-                    </AccordionContent>
-                </AccordionItem>
+                    </div>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Order #{order.id.slice(-6)}</DialogTitle>
+                    </DialogHeader>
+                    <div className="border-t pt-4">
+                        <ul className="text-sm">
+                        {order.items.map(item => (
+                            <li key={item.id} className="flex justify-between">
+                            <span>{item.quantity}x {item.name}</span>
+                            <span>£{(item.price * item.quantity).toFixed(2)}</span>
+                            </li>
+                        ))}
+                        </ul>
+                        <p className="text-right font-bold mt-2 text-base">Total: £{order.total.toFixed(2)}</p>
+                    </div>
+                  </DialogContent>
+                </Dialog>
               ))}
-            </Accordion>
+            </div>
         )}
       </div>
     </ScrollArea>
