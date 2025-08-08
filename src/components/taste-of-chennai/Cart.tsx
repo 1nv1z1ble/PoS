@@ -25,6 +25,7 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog"
+import Keypad from './Keypad';
 
 interface CartProps {
     onOrderPlaced: (order: Order, orderType: OrderType) => void;
@@ -41,7 +42,7 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
   const [isCheckoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutStep, setCheckoutStep] = useState<CheckoutStep>('orderType');
   const [selectedOrderType, setSelectedOrderType] = useState<OrderType | null>(null);
-  const [cashGiven, setCashGiven] = useState<number | null>(null);
+  const [cashGivenString, setCashGivenString] = useState('');
 
   const handleCheckout = (paymentMethod: PaymentMethod) => {
     if(items.length === 0 || !selectedOrderType) {
@@ -94,10 +95,29 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
     setCheckoutOpen(false);
     setCheckoutStep('orderType');
     setSelectedOrderType(null);
-    setCashGiven(null);
+    setCashGivenString('');
   }
   
+  const cashGiven = parseFloat(cashGivenString) || 0;
   const changeToGive = cashGiven !== null && cashGiven >= total ? cashGiven - total : 0;
+  
+  const handleKeypadPress = (value: string) => {
+    if (value === '.') {
+      if (!cashGivenString.includes('.')) {
+        setCashGivenString(cashGivenString + '.');
+      }
+    } else {
+      setCashGivenString(cashGivenString + value);
+    }
+  }
+  
+  const handleKeypadDelete = () => {
+    setCashGivenString(str => str.slice(0, -1));
+  }
+
+  const handleKeypadClear = () => {
+    setCashGivenString('');
+  }
 
   return (
     <div className="flex h-full flex-col">
@@ -217,7 +237,7 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                   <DialogTrigger asChild>
                     <Button size="lg" className="h-12 text-base font-bold">Checkout</Button>
                   </DialogTrigger>
-                  <DialogContent>
+                  <DialogContent className={checkoutStep === 'cashPayment' ? 'max-w-md' : 'max-w-lg'}>
                       {checkoutStep === 'orderType' && (
                           <>
                             <DialogHeader>
@@ -260,36 +280,44 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                          </>
                       )}
                       {checkoutStep === 'cashPayment' && (
-                        <>
-                           <DialogHeader>
+                        <div className="grid grid-cols-2 gap-4">
+                           <div className="col-span-2">
+                             <DialogHeader>
                                 <DialogTitle>Cash Payment</DialogTitle>
                             </DialogHeader>
-                             <div>
+                           </div>
+                           
+                           <div className="space-y-4">
+                             <div className="space-y-2">
                                 <Label>Amount Received</Label>
                                 <Input 
-                                    type="number" 
-                                    placeholder="0.00"
-                                    value={cashGiven || ''}
-                                    onChange={(e) => setCashGiven(parseFloat(e.target.value) || null)}
-                                    className="mt-1 text-2xl h-14 text-center font-bold"
+                                    readOnly
+                                    value={`£${cashGivenString || '0.00'}`}
+                                    className="text-2xl h-14 text-right font-bold bg-muted"
                                 />
                              </div>
-                             {cashGiven !== null && (
-                                <div className="text-center">
-                                    <p className="text-lg">Change to give:</p>
-                                    <p className="text-4xl font-bold text-primary">£{changeToGive.toFixed(2)}</p>
-                                </div>
-                             )}
-                            <DialogFooter>
-                                <Button variant="ghost" onClick={() => setCheckoutStep('paymentMethod')}>Back</Button>
-                                <Button 
+                             <div className="text-center bg-primary/10 p-4 rounded-lg">
+                                <p className="text-lg font-medium text-primary">Change to give:</p>
+                                <p className="text-4xl font-bold text-primary">£{changeToGive.toFixed(2)}</p>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                               <Button variant="ghost" onClick={() => setCheckoutStep('paymentMethod')}>Back</Button>
+                               <Button 
                                     onClick={() => handleCheckout('Cash')} 
                                     disabled={cashGiven === null || cashGiven < total}
+                                    className="h-12"
                                 >
                                     Complete Order
                                 </Button>
-                            </DialogFooter>
-                        </>
+                            </div>
+                           </div>
+
+                           <Keypad
+                              onKeyPress={handleKeypadPress}
+                              onDelete={handleKeypadDelete}
+                              onClear={handleKeypadClear}
+                            />
+                        </div>
                       )}
                   </DialogContent>
                 </Dialog>
