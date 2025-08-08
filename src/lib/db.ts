@@ -1,3 +1,4 @@
+
 'use server';
 
 import { Pool } from 'pg';
@@ -85,13 +86,13 @@ export async function addOrder(order: Order) {
 
     // Insert into orders table
     const orderInsertQuery = `
-      INSERT INTO orders (restaurantid, status, total, specialinstructions, method, deliveryaddress)
+      INSERT INTO orders (restaurantid, status, total, specialinstructions, method, address)
       VALUES ($1, $2, $3, $4, $5, $6)
       RETURNING id, created_at;
     `;
     const orderValues = [
       '8ec973d5-3f7a-43c1-82a6-a7b22241b61a', // restaurantid
-      'pending', // status
+      order.status,
       order.total,
       order.comment,
       order.orderType,
@@ -112,12 +113,14 @@ export async function addOrder(order: Order) {
     
     await client.query('COMMIT');
 
-    return {
+    const createdOrder = {
         ...order,
         id: newOrderId,
         createdAt: orderResult.rows[0].created_at,
-        status: 'pending'
-    }
+    };
+    
+    return createdOrder;
+
 
   } catch (e) {
     await client.query('ROLLBACK');
