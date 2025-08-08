@@ -28,6 +28,9 @@ import { cn } from '@/lib/utils';
 import { getDistanceAndFee, type DistanceFeeOutput } from '@/ai/flows/distance-flow';
 import { useDebounce } from '@/hooks/use-debounce';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { createOrder } from '@/lib/actions';
+import { useToast } from '@/hooks/use-toast';
+
 
 interface CartProps {
     onOrderPlaced: (order: Order, orderType: OrderType) => void;
@@ -53,6 +56,7 @@ export default function Cart({ onOrderPlaced }: CartProps) {
 
   const [addressStatus, setAddressStatus] = useState<AddressStatus>('idle');
   const [validationResult, setValidationResult] = useState<DistanceFeeOutput | null>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
     if (debouncedAddress && debouncedPostcode) {
@@ -61,7 +65,7 @@ export default function Cart({ onOrderPlaced }: CartProps) {
   }, [debouncedAddress, debouncedPostcode]);
 
 
-  const handleCheckout = (paymentMethod: PaymentMethod) => {
+  const handleCheckout = async (paymentMethod: PaymentMethod) => {
     if(items.length === 0 || !selectedOrderType) {
       console.error("Cart is empty or order type not selected");
       return;
@@ -82,9 +86,25 @@ export default function Cart({ onOrderPlaced }: CartProps) {
         deliveryFee: deliveryFee,
     };
 
-    onOrderPlaced(newOrder, selectedOrderType);
-    dispatch({ type: 'CLEAR_CART' });
-    resetCheckout();
+    const result = await createOrder(newOrder);
+
+    if (result.success && result.order) {
+        onOrderPlaced(result.order, selectedOrderType);
+        dispatch({ type: 'CLEAR_CART' });
+        resetCheckout();
+        toast({
+            title: 'Order Saved',
+            description: `Order #${result.order.id.slice(-6)} has been saved successfully.`,
+            variant: 'default',
+        });
+    } else {
+        console.error("Failed to save order", result.error);
+        toast({
+            title: 'Error Saving Order',
+            description: result.error || 'An unexpected error occurred.',
+            variant: 'destructive',
+        });
+    }
   };
   
   const handleDiscountTypeChange = (checked: boolean) => {

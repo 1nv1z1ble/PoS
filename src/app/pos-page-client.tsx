@@ -21,12 +21,15 @@ export default function PosPageClient({ categories, menuItems }: PosPageClientPr
   const { currentView } = useView();
 
   const handleOrderPlaced = (order: Order, orderType: OrderType) => {
+    // The status from the DB is 'accepted', but for the UI flow we'll consider it 'Pending' until explicitly completed.
+    const newOrder = { ...order, status: 'Pending' as const };
+    
     // A more realistic flow would have a single source of truth for orders,
     // but for this UI demo we'll separate them.
     if (orderType === 'Dine-In') {
-        setDineInOrders(prev => [...prev, order]);
+        setDineInOrders(prev => [...prev, newOrder]);
     } else {
-        setCompletedOrders(prev => [...prev, order]);
+        setCompletedOrders(prev => [...prev, newOrder]);
     }
   };
 

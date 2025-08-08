@@ -1,7 +1,7 @@
 'use server';
 
 import { Pool } from 'pg';
-import type { CategoryFromDB, MenuItem } from './types';
+import type { CategoryFromDB, MenuItem, Order } from './types';
 import { UtensilsCrossed, CupSoda, CakeSlice, Flame, Fish, Sparkles } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -74,4 +74,55 @@ export async function getMenuItems(): Promise<MenuItem[]> {
       dataAiHint: row.name.toLowerCase(),
     }
   });
+}
+
+export async function addOrder(order: Order) {
+  const pool = getPool();
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    // Insert into orders table
+    const orderInsertQuery = `
+      INSERT INTO orders (restaurantid, status, total, specialinstructions, method, deliveryaddress)
+      VALUES ($1, $2, $3, $4, $5, $6)
+      RETURNING id, created_at;
+    `;
+    const orderValues = [
+      '8ec973d5-3f7a-43c1-82a6-a7b22241b61a', // restaurantid
+      'accepted', // status
+      order.total,
+      order.comment,
+      order.orderType,
+      order.orderType === 'Delivery' ? order.address : null
+    ];
+    const orderResult = await client.query(orderInsertQuery, orderValues);
+    const newOrderId = orderResult.rows[0].id;
+
+    // Insert into order_items table
+    const itemInsertQuery = `
+      INSERT INTO order_items (orderid, menuitemid, quantity, price)
+      VALUES ($1, $2, $3, $4);
+    `;
+    for (const item of order.items) {
+      const itemValues = [newOrderId, item.id, item.quantity, item.price];
+      await client.query(itemInsertQuery, itemValues);
+    }
+    
+    await client.query('COMMIT');
+
+    return {
+        ...order,
+        id: newOrderId,
+        createdAt: orderResult.rows[0].created_at,
+        status: 'accepted'
+    }
+
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
 }
