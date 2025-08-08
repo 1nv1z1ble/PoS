@@ -6,7 +6,7 @@ import { ShoppingCart, CheckCircle, Utensils } from 'lucide-react';
 export type CartView = 'current' | 'completed' | 'dine-in';
 
 const viewTypes: { id: CartView, label: string, icon: React.ElementType }[] = [
-    { id: 'current', label: 'Current', icon: ShoppingCart },
+    { id: 'current', label: 'Ongoing', icon: ShoppingCart },
     { id: 'completed', label: 'Completed', icon: CheckCircle },
     { id: 'dine-in', label: 'Dine-In', icon: Utensils },
 ];

@@ -45,15 +45,6 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
     dispatch({ type: 'CLEAR_CART' });
   };
 
-  const handlePrint = async () => {
-    try {
-      await printReceipt(state);
-    } catch (error) {
-      console.error('Failed to print:', error);
-      // Optionally, show an error to the user
-    }
-  };
-
   return (
     <div className="flex h-full flex-col">
       <CartViewSelector selectedView={cartView} onSelectView={setCartView} />
@@ -89,11 +80,7 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                   <span>£{total.toFixed(2)}</span>
                 </div>
               </div>
-              <div className="mt-6 grid grid-cols-2 gap-4">
-                <Button onClick={handlePrint} size="lg" className="h-14 text-xl font-bold" variant="outline">
-                  <Printer className="mr-2"/>
-                  Print Receipt
-                </Button>
+              <div className="mt-6 grid grid-cols-1 gap-4">
                 <Button onClick={handleCheckout} size="lg" className="h-14 text-xl font-bold" variant="destructive">
                   Proceed to Payment
                 </Button>
