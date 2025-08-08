@@ -6,7 +6,7 @@ import { UtensilsCrossed, CupSoda, CakeSlice, Flame, Fish, Sparkles } from 'luci
 
 const iconMap: { [key: string]: React.ElementType } = {
   'starters': Sparkles,
-  'main-course': UtensilsCrossed,
+  'main course': UtensilsCrossed,
   'tandoor': Flame,
   'seafood': Fish,
   'desserts': CakeSlice,
@@ -42,17 +42,12 @@ export async function getMenuItems(): Promise<MenuItem[]> {
   const pool = getPool();
   const res = await pool.query(`
     SELECT 
-      mi.id, 
-      mi.name, 
-      mi.price, 
-      mi.categoryid, 
-      mi.is_available, 
-      mi.is_vegetarian,
-      img.imagedata
+      id, 
+      name, 
+      price, 
+      categoryid
     FROM 
-      menuitems mi
-    LEFT JOIN 
-      image img ON mi.imageid = img.id
+      menuitems
   `);
 
   return res.rows.map(row => ({
@@ -60,9 +55,9 @@ export async function getMenuItems(): Promise<MenuItem[]> {
     name: row.name,
     price: parseFloat(row.price),
     category: String(row.categoryid),
-    isAvailable: row.is_available,
-    isVegetarian: row.is_vegetarian,
-    image: row.imagedata ? `data:image/png;base64,${Buffer.from(row.imagedata).toString('base64')}` : 'https://placehold.co/300x200.png',
+    isAvailable: true, 
+    isVegetarian: false,
+    image: 'https://placehold.co/300x200.png',
     dataAiHint: row.name.toLowerCase(),
   }));
 }
