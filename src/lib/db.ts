@@ -101,9 +101,9 @@ export async function addOrder(order: Order) {
     const orderResult = await client.query(orderInsertQuery, orderValues);
     const newOrderId = orderResult.rows[0].id;
 
-    // Insert into order_items table
+    // Insert into orderitems table
     const itemInsertQuery = `
-      INSERT INTO order_items (orderid, menuitemid, quantity, price)
+      INSERT INTO orderitems (orderid, menuitemid, quantity, price)
       VALUES ($1, $2, $3, $4);
     `;
     for (const item of order.items) {
