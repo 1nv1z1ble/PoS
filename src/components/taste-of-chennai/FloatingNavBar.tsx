@@ -20,13 +20,13 @@ export default function FloatingNavBar() {
     
     return (
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50">
-            <div className="relative flex items-center p-2 bg-background/80 backdrop-blur-lg rounded-full shadow-neumorphic-lg border">
+            <div className="relative flex items-center p-2 bg-background/80 backdrop-blur-lg rounded-2xl shadow-neumorphic-lg border">
                 {navItems.map(item => (
                     <Button
                         key={item.view}
                         variant="ghost"
                         className={cn(
-                            "flex flex-col h-16 w-20 rounded-full transition-all duration-300 ease-in-out px-4",
+                            "flex flex-col h-16 w-20 rounded-2xl transition-all duration-300 ease-in-out px-4",
                             currentView === item.view ? "bg-primary/10 text-primary" : "text-muted-foreground"
                         )}
                         onClick={() => setView(item.view)}
