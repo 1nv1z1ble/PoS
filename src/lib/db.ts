@@ -102,7 +102,8 @@ export async function getOrders(): Promise<Order[]> {
   const { rows } = await pool.query(query);
 
   return rows.map(row => {
-    const orderType = (row.order_type as string).replace('_', '-').split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('-') as Order['orderType'];
+    const orderTypeString = (row.order_type || 'dine_in') as string;
+    const orderType = orderTypeString.replace('_', '-').split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('-') as Order['orderType'];
     const status = (row.status.charAt(0).toUpperCase() + row.status.slice(1)) as OrderStatus;
 
     return {
@@ -136,7 +137,7 @@ export async function addOrder(order: Order) {
       order.total,
       order.comment,
       order.orderType,
-      order.orderType === 'delivery' ? order.address : null
+      order.orderType === 'Delivery' ? order.address : null
     ];
     const orderResult = await client.query(orderInsertQuery, orderValues);
     const newOrderId = orderResult.rows[0].id;

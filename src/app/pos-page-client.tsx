@@ -8,6 +8,7 @@ import FloatingNavBar from '@/components/taste-of-chennai/FloatingNavBar';
 import MenuView from '@/components/taste-of-chennai/MenuView';
 import OrdersView from '@/components/taste-of-chennai/OrdersView';
 import TablesView from '@/components/taste-of-chennai/TablesView';
+import { getOrders } from '@/lib/db';
 
 
 interface PosPageClientProps {
@@ -24,10 +25,16 @@ export default function PosPageClient({ categories, menuItems, initialOrders }: 
     setAllOrders(initialOrders);
   }, [initialOrders]);
 
+  const refreshOrders = async () => {
+    const freshOrders = await getOrders();
+    setAllOrders(freshOrders);
+  };
+
   const handleOrderPlaced = (order: Order) => {
     // The status from the DB is 'accepted', but for the UI flow we'll consider it 'Pending' until explicitly completed.
     const newOrder = { ...order, status: 'Pending' as const };
     setAllOrders(prev => [newOrder, ...prev]);
+    refreshOrders();
   };
   
   const handleOrderStatusUpdate = (orderId: string, status: Order['status']) => {
@@ -36,6 +43,7 @@ export default function PosPageClient({ categories, menuItems, initialOrders }: 
         order.id === orderId ? { ...order, status } : order
       )
     );
+    refreshOrders();
   };
 
   const dineInOrders = allOrders.filter(o => o.orderType === 'Dine-In' && o.status === 'Pending');
