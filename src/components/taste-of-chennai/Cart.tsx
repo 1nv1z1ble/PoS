@@ -7,8 +7,8 @@ import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Plus, Minus, Trash2, ShoppingCart, Percent, PoundSterling, X, Pencil, Ticket, Utensils, Truck, ShoppingBag } from 'lucide-react';
-import type { CartItem, Order, OrderType, DiscountType } from '@/lib/types';
+import { Plus, Minus, Trash2, ShoppingCart, Percent, PoundSterling, X, Pencil, Ticket, Utensils, Truck, ShoppingBag, CreditCard, Banknote } from 'lucide-react';
+import type { CartItem, Order, OrderType, DiscountType, PaymentMethod } from '@/lib/types';
 import CartViewSelector, { CartView } from './CartViewSelector';
 import CompletedOrdersView from './CompletedOrdersView';
 import DineInOrdersView from './DineInOrdersView';
@@ -32,15 +32,20 @@ interface CartProps {
     dineInOrders: Order[];
 }
 
+type CheckoutStep = 'orderType' | 'paymentMethod' | 'cashPayment';
+
 export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: CartProps) {
   const { state, dispatch } = useCart();
   const { items, subtotal, total, comment, discountType, discountValue, discountAmount } = state;
   const [cartView, setCartView] = useState<CartView>('ongoing');
   const [isCheckoutOpen, setCheckoutOpen] = useState(false);
+  const [checkoutStep, setCheckoutStep] = useState<CheckoutStep>('orderType');
+  const [selectedOrderType, setSelectedOrderType] = useState<OrderType | null>(null);
+  const [cashGiven, setCashGiven] = useState<number | null>(null);
 
-  const handleCheckout = (orderType: OrderType) => {
-    if(items.length === 0) {
-      console.error("Cart is empty");
+  const handleCheckout = (paymentMethod: PaymentMethod) => {
+    if(items.length === 0 || !selectedOrderType) {
+      console.error("Cart is empty or order type not selected");
       return;
     }
     
@@ -50,15 +55,16 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
         subtotal: subtotal,
         total: total,
         status: 'Pending',
-        orderType: orderType,
+        orderType: selectedOrderType,
         createdAt: new Date(),
         comment: comment,
         discount: discountAmount,
+        paymentMethod: paymentMethod,
     };
 
-    onOrderPlaced(newOrder, orderType);
+    onOrderPlaced(newOrder, selectedOrderType);
     dispatch({ type: 'CLEAR_CART' });
-    setCheckoutOpen(false);
+    resetCheckout();
   };
   
   const handleDiscountTypeChange = (checked: boolean) => {
@@ -70,6 +76,28 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
     const value = parseFloat(e.target.value) || 0;
     dispatch({ type: 'SET_DISCOUNT', payload: { value, type: discountType } });
   }
+
+  const handleOrderTypeSelect = (orderType: OrderType) => {
+    setSelectedOrderType(orderType);
+    setCheckoutStep('paymentMethod');
+  }
+  
+  const handlePaymentMethodSelect = (paymentMethod: PaymentMethod) => {
+    if (paymentMethod === 'Cash') {
+      setCheckoutStep('cashPayment');
+    } else {
+      handleCheckout('Card');
+    }
+  }
+  
+  const resetCheckout = () => {
+    setCheckoutOpen(false);
+    setCheckoutStep('orderType');
+    setSelectedOrderType(null);
+    setCashGiven(null);
+  }
+  
+  const changeToGive = cashGiven !== null && cashGiven >= total ? cashGiven - total : 0;
 
   return (
     <div className="flex h-full flex-col">
@@ -182,28 +210,87 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                 </div>
               </div>
               <div className="mt-4 grid grid-cols-1 gap-4">
-                <Dialog open={isCheckoutOpen} onOpenChange={setCheckoutOpen}>
+                <Dialog open={isCheckoutOpen} onOpenChange={(open) => {
+                  if (!open) resetCheckout();
+                  setCheckoutOpen(open);
+                }}>
                   <DialogTrigger asChild>
                     <Button size="lg" className="h-12 text-base font-bold">Checkout</Button>
                   </DialogTrigger>
                   <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Select Order Type</DialogTitle>
-                    </DialogHeader>
-                    <div className="grid grid-cols-3 gap-4 py-4">
-                      <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleCheckout('Dine-In')}>
-                        <Utensils className="h-8 w-8" />
-                        Dine-In
-                      </Button>
-                      <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleCheckout('Takeaway')}>
-                        <ShoppingBag className="h-8 w-8" />
-                        Takeaway
-                      </Button>
-                       <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleCheckout('Delivery')}>
-                        <Truck className="h-8 w-8" />
-                        Delivery
-                      </Button>
-                    </div>
+                      {checkoutStep === 'orderType' && (
+                          <>
+                            <DialogHeader>
+                                <DialogTitle>Select Order Type</DialogTitle>
+                            </DialogHeader>
+                            <div className="grid grid-cols-3 gap-4 py-4">
+                            <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Dine-In')}>
+                                <Utensils className="h-8 w-8" />
+                                Dine-In
+                            </Button>
+                            <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Takeaway')}>
+                                <ShoppingBag className="h-8 w-8" />
+                                Takeaway
+                            </Button>
+                            <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Delivery')}>
+                                <Truck className="h-8 w-8" />
+                                Delivery
+                            </Button>
+                            </div>
+                         </>
+                      )}
+                       {checkoutStep === 'paymentMethod' && (
+                          <>
+                            <DialogHeader>
+                                <DialogTitle>Select Payment Method</DialogTitle>
+                            </DialogHeader>
+                            <div className="grid grid-cols-2 gap-4 py-4">
+                            <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handlePaymentMethodSelect('Cash')}>
+                                <Banknote className="h-8 w-8" />
+                                Cash
+                            </Button>
+                            <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handlePaymentMethodSelect('Card')}>
+                                <CreditCard className="h-8 w-8" />
+                                Card
+                            </Button>
+                            </div>
+                            <DialogFooter>
+                                <Button variant="ghost" onClick={() => setCheckoutStep('orderType')}>Back</Button>
+                            </DialogFooter>
+                         </>
+                      )}
+                      {checkoutStep === 'cashPayment' && (
+                        <>
+                           <DialogHeader>
+                                <DialogTitle>Cash Payment</DialogTitle>
+                            </DialogHeader>
+                             <div>
+                                <Label>Amount Received</Label>
+                                <Input 
+                                    type="number" 
+                                    placeholder="0.00"
+                                    value={cashGiven || ''}
+                                    onChange={(e) => setCashGiven(parseFloat(e.target.value) || null)}
+                                    className="mt-1 text-2xl h-14 text-center font-bold"
+                                />
+                             </div>
+                             {cashGiven !== null && (
+                                <div className="text-center">
+                                    <p className="text-lg">Change to give:</p>
+                                    <p className="text-4xl font-bold text-primary">£{changeToGive.toFixed(2)}</p>
+                                </div>
+                             )}
+                            <DialogFooter>
+                                <Button variant="ghost" onClick={() => setCheckoutStep('paymentMethod')}>Back</Button>
+                                <Button 
+                                    onClick={() => handleCheckout('Cash')} 
+                                    disabled={cashGiven === null || cashGiven < total}
+                                >
+                                    Complete Order
+                                </Button>
+                            </DialogFooter>
+                        </>
+                      )}
                   </DialogContent>
                 </Dialog>
               </div>

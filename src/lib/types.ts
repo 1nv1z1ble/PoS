@@ -34,6 +34,8 @@ export type DiscountType = 'percentage' | 'fixed';
 
 export type OrderType = 'Dine-In' | 'Takeaway' | 'Delivery';
 
+export type PaymentMethod = 'Cash' | 'Card';
+
 export type Order = {
     id: string;
     items: CartItem[];
@@ -45,4 +47,5 @@ export type Order = {
     table?: string;
     comment?: string;
     discount?: number;
+    paymentMethod?: PaymentMethod;
 }
