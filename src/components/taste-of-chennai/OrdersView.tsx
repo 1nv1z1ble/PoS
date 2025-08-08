@@ -51,9 +51,7 @@ function OngoingOrdersView({ orders }: { orders: Order[] }) {
 
 export default function OrdersView({ orders }: OrdersViewProps) {
   const ongoingOrders = orders.filter(o => o.status === 'Pending');
-  // In a real app, 'Completed' would be a status you set. 
-  // For this demo, we'll assume non-pending takeaway/delivery are completed.
-  const completedOrders = orders.filter(o => o.status === 'Completed' || (o.status === 'Pending' && o.orderType !== 'Dine-In'));
+  const completedOrders = orders.filter(o => o.status === 'Completed' || (o.orderType !== 'Dine-In' && o.status === 'Pending'));
 
 
   return (
@@ -68,16 +66,7 @@ export default function OrdersView({ orders }: OrdersViewProps) {
           <OngoingOrdersView orders={ongoingOrders} />
         </TabsContent>
         <TabsContent value="completed" className="flex-grow">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 h-full">
-            <div>
-              <h2 className="text-xl font-bold mb-4">Takeaway</h2>
-              <CompletedOrdersView orders={completedOrders.filter(o => o.orderType === 'Takeaway')} />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold mb-4">Delivery</h2>
-              <CompletedOrdersView orders={completedOrders.filter(o => o.orderType === 'Delivery')} />
-            </div>
-          </div>
+          <CompletedOrdersView orders={completedOrders} />
         </TabsContent>
       </Tabs>
     </div>
