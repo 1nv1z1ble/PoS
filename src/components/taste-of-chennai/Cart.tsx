@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
@@ -28,7 +28,9 @@ import {
 import Keypad from './Keypad';
 import StripePayment from './StripePayment';
 import { cn } from '@/lib/utils';
-import { validateAddress } from '@/ai/flows/validateAddress';
+import { getDistanceAndFee, type DistanceFeeOutput } from '@/ai/flows/distance-flow';
+import { useDebounce } from '@/hooks/use-debounce';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 interface CartProps {
     onOrderPlaced: (order: Order, orderType: OrderType) => void;
@@ -42,19 +44,27 @@ type AddressStatus = 'idle' | 'loading' | 'valid' | 'invalid';
 
 export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: CartProps) {
   const { state, dispatch } = useCart();
-  const { items, subtotal, total, comment, discountType, discountValue, discountAmount } = state;
+  const { items, subtotal, total, comment, discountType, discountValue, discountAmount, deliveryFee } = state;
   const [cartView, setCartView] = useState<CartView>('ongoing');
   const [isCheckoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutStep, setCheckoutStep] = useState<CheckoutStep>('orderType');
   const [selectedOrderType, setSelectedOrderType] = useState<OrderType | null>(null);
   const [cashGivenString, setCashGivenString] = useState('');
   
-  const [houseNumber, setHouseNumber] = useState('');
-  const [street, setStreet] = useState('');
+  const [address, setAddress] = useState('');
   const [postcode, setPostcode] = useState('');
-  const [deliveryAddress, setDeliveryAddress] = useState('');
+
+  const debouncedAddress = useDebounce(address, 500);
+  const debouncedPostcode = useDebounce(postcode, 500);
 
   const [addressStatus, setAddressStatus] = useState<AddressStatus>('idle');
+  const [validationResult, setValidationResult] = useState<DistanceFeeOutput | null>(null);
+
+  useEffect(() => {
+    if (debouncedAddress && debouncedPostcode) {
+      handleAddressCheck();
+    }
+  }, [debouncedAddress, debouncedPostcode]);
 
 
   const handleCheckout = (paymentMethod: PaymentMethod) => {
@@ -74,7 +84,8 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
         comment: comment,
         discount: discountAmount,
         paymentMethod: paymentMethod,
-        address: selectedOrderType === 'Delivery' ? deliveryAddress : undefined,
+        address: selectedOrderType === 'Delivery' ? `${address}, ${postcode}` : undefined,
+        deliveryFee: deliveryFee,
     };
 
     onOrderPlaced(newOrder, selectedOrderType);
@@ -102,16 +113,24 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
   }
 
   const handleAddressCheck = async () => {
-    const formattedAddress = `${houseNumber} ${street}, ${postcode}`;
-    if (!houseNumber || !street || !postcode) return;
+    if (!debouncedAddress || !debouncedPostcode) return;
 
-    setDeliveryAddress(formattedAddress);
     setAddressStatus('loading');
+    setValidationResult(null);
+    dispatch({ type: 'SET_DELIVERY_FEE', payload: 0 });
+
     try {
-      const result = await validateAddress(formattedAddress);
-      setAddressStatus(result.isDeliverable ? 'valid' : 'invalid');
+      const result = await getDistanceAndFee({ address: debouncedAddress, postcode: debouncedPostcode });
+      setValidationResult(result);
+      if (result.error || !result.deliveryFee) {
+        setAddressStatus('invalid');
+      } else {
+        setAddressStatus('valid');
+        dispatch({ type: 'SET_DELIVERY_FEE', payload: result.deliveryFee });
+      }
     } catch (error) {
       console.error("Address validation failed", error);
+      setValidationResult({ error: 'Failed to validate address.' });
       setAddressStatus('invalid');
     }
   };
@@ -130,11 +149,11 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
         setCheckoutStep('orderType');
         setSelectedOrderType(null);
         setCashGivenString('');
-        setHouseNumber('');
-        setStreet('');
+        setAddress('');
         setPostcode('');
-        setDeliveryAddress('');
         setAddressStatus('idle');
+        setValidationResult(null);
+        dispatch({type: 'SET_DELIVERY_FEE', payload: 0});
     }, 300);
   }
   
@@ -158,6 +177,14 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
   const handleKeypadClear = () => {
     setCashGivenString('');
   }
+  
+  const resetAddressCheck = () => {
+    setAddressStatus('idle');
+    setValidationResult(null);
+    setAddress('');
+    setPostcode('');
+    dispatch({ type: 'SET_DELIVERY_FEE', payload: 0 });
+  };
 
   const getDialogContent = () => {
     switch (checkoutStep) {
@@ -184,60 +211,63 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                 </>
             );
         case 'deliveryAddress':
-            const AddressIcon = addressStatus === 'valid' ? CheckCircle : addressStatus === 'invalid' ? XCircle : Loader2;
-            const iconColor = addressStatus === 'valid' ? 'text-green-500' : addressStatus === 'invalid' ? 'text-red-500' : 'text-muted-foreground';
-
             return (
                 <>
                     <DialogHeader>
                         <DialogTitle>Delivery Address</DialogTitle>
                     </DialogHeader>
-                    {addressStatus === 'idle' || addressStatus === 'loading' ? (
-                        <div className="space-y-4 py-4">
-                             <div className="space-y-2">
-                                <Label htmlFor="houseNumber">House Number / Name</Label>
-                                <Input 
-                                    id="houseNumber"
-                                    value={houseNumber}
-                                    onChange={(e) => setHouseNumber(e.target.value)}
-                                    placeholder="e.g., 10"
-                                />
-                             </div>
-                             <div className="space-y-2">
-                                <Label htmlFor="street">Street</Label>
-                                <Input 
-                                    id="street"
-                                    value={street}
-                                    onChange={(e) => setStreet(e.target.value)}
-                                    placeholder="e.g., Downing Street"
-                                />
-                             </div>
-                              <div className="space-y-2">
-                                <Label htmlFor="postcode">Postcode</Label>
-                                <Input 
-                                    id="postcode"
-                                    value={postcode}
-                                    onChange={(e) => setPostcode(e.target.value)}
-                                    placeholder="e.g., SW1A 2AA"
-                                />
-                             </div>
-                             <Button onClick={handleAddressCheck} className="w-full" disabled={addressStatus === 'loading' || !houseNumber || !street || !postcode}>
-                                {addressStatus === 'loading' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                Check Address
-                             </Button>
-                        </div>
-                    ) : (
-                        <div className="flex flex-col items-center justify-center py-8 text-center">
-                            <AddressIcon className={cn("h-20 w-20 mb-4", iconColor, addressStatus === 'loading' && 'animate-spin')} />
-                            <p className="text-lg font-semibold">
-                                {addressStatus === 'valid' ? 'Address is deliverable!' : 'Address is outside our delivery area.'}
-                            </p>
-                        </div>
-                    )}
+                    <div className="space-y-4 py-4">
+                         <div className="space-y-2">
+                            <Label htmlFor="street">Street Address</Label>
+                            <Input 
+                                id="street"
+                                value={address}
+                                onChange={(e) => setAddress(e.target.value)}
+                                placeholder="e.g., 10 Downing Street"
+                            />
+                         </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="postcode">Postcode</Label>
+                            <Input 
+                                id="postcode"
+                                value={postcode}
+                                onChange={(e) => setPostcode(e.target.value)}
+                                placeholder="e.g., SW1A 2AA"
+                            />
+                         </div>
+                         
+                         {addressStatus === 'loading' && (
+                            <div className="flex items-center justify-center p-4">
+                               <Loader2 className="mr-2 h-6 w-6 animate-spin text-muted-foreground" />
+                               <span className="text-muted-foreground">Checking address...</span>
+                            </div>
+                         )}
+
+                         {validationResult?.error && addressStatus === 'invalid' && (
+                             <Alert variant="destructive">
+                                <XCircle className="h-4 w-4" />
+                                <AlertTitle>Validation Failed</AlertTitle>
+                                <AlertDescription>
+                                    {validationResult.error}
+                                </AlertDescription>
+                            </Alert>
+                         )}
+
+                         {validationResult?.deliveryFee && addressStatus === 'valid' && (
+                             <Alert variant="default" className="border-green-500 bg-green-50 text-green-800">
+                                <CheckCircle className="h-4 w-4 !text-green-600" />
+                                <AlertTitle>Delivery is available!</AlertTitle>
+                                <AlertDescription>
+                                    Fee: £{validationResult.deliveryFee.toFixed(2)}. Distance: {validationResult.distanceMiles?.toFixed(2)} miles.
+                                </AlertDescription>
+                            </Alert>
+                         )}
+                    </div>
                     <DialogFooter>
-                        <Button variant="ghost" onClick={() => { setCheckoutStep('orderType'); setAddressStatus('idle'); }}>Back</Button>
-                        {addressStatus === 'valid' && <Button onClick={() => setCheckoutStep('paymentMethod')}>Continue</Button>}
-                        {addressStatus === 'invalid' && <Button onClick={() => setAddressStatus('idle')}>Try Again</Button>}
+                        <Button variant="ghost" onClick={() => { setCheckoutStep('orderType'); resetAddressCheck(); }}>Back</Button>
+                        <Button onClick={() => setCheckoutStep('paymentMethod')} disabled={addressStatus !== 'valid'}>
+                            Continue to Payment
+                        </Button>
                     </DialogFooter>
                 </>
             );
@@ -258,7 +288,7 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                     </Button>
                     </div>
                     <DialogFooter>
-                        <Button variant="ghost" onClick={() => setCheckoutStep('orderType')}>Back</Button>
+                        <Button variant="ghost" onClick={() => setCheckoutStep(selectedOrderType === 'Delivery' ? 'deliveryAddress' : 'orderType')}>Back</Button>
                     </DialogFooter>
                 </>
             );
@@ -420,6 +450,12 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                         <span className="font-medium">-£{discountAmount.toFixed(2)}</span>
                     </div>
                 )}
+                {deliveryFee > 0 && (
+                    <div className="flex justify-between text-sky-600 text-xs">
+                        <span>Delivery Fee</span>
+                        <span className="font-medium">+£{deliveryFee.toFixed(2)}</span>
+                    </div>
+                )}
                 <Separator className="my-1 bg-border/50" />
                 <div className="flex justify-between text-lg font-bold text-foreground">
                   <span>Total</span>
@@ -439,7 +475,7 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                         "shadow-neumorphic-lg transition-all duration-300", 
                         checkoutStep === 'cashPayment' ? 'max-w-md' : 'max-w-lg',
                         addressStatus === 'valid' && 'shadow-[0_0_30px_5px] shadow-green-500/50',
-                        addressStatus === 'invalid' && 'shadow-[0_0_30px_5px] shadow-red-500/50',
+                        addressStatus === 'invalid' && validationResult?.error && 'shadow-[0_0_30px_5px] shadow-red-500/50',
                     )}>
                        {getDialogContent()}
                   </DialogContent>
@@ -488,5 +524,3 @@ function CartItemRow({ item }: { item: CartItem }) {
     </li>
   )
 }
-
-    

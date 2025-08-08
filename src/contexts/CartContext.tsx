@@ -14,6 +14,7 @@ export interface CartState {
   discountType: DiscountType;
   discountValue: number;
   discountAmount: number;
+  deliveryFee: number;
 }
 
 type CartAction =
@@ -24,7 +25,8 @@ type CartAction =
   | { type: 'CLEAR_CART' }
   | { type: 'SET_COMMENT'; payload: string }
   | { type: 'SET_DISCOUNT'; payload: { value: number; type: DiscountType } }
-  | { type: 'CLEAR_DISCOUNT' };
+  | { type: 'CLEAR_DISCOUNT' }
+  | { type: 'SET_DELIVERY_FEE'; payload: number };
 
 const initialState: CartState = {
   items: [],
@@ -34,9 +36,15 @@ const initialState: CartState = {
   discountType: 'fixed',
   discountValue: 0,
   discountAmount: 0,
+  deliveryFee: 0,
 };
 
-const calculateTotals = (items: CartItem[], discountType: DiscountType = 'fixed', discountValue: number = 0) => {
+const calculateTotals = (
+    items: CartItem[], 
+    discountType: DiscountType = 'fixed', 
+    discountValue: number = 0,
+    deliveryFee: number = 0,
+) => {
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   let discountAmount = 0;
   if (discountType === 'percentage') {
@@ -45,8 +53,8 @@ const calculateTotals = (items: CartItem[], discountType: DiscountType = 'fixed'
     discountAmount = discountValue;
   }
   
-  const total = Math.max(0, subtotal - discountAmount);
-  return { subtotal, total, discountAmount };
+  const total = Math.max(0, subtotal - discountAmount) + deliveryFee;
+  return { subtotal, total, discountAmount, deliveryFee };
 };
 
 const cartReducer = (state: CartState, action: CartAction): CartState => {
@@ -61,35 +69,39 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
       } else {
         newItems = [...state.items, { id: action.payload.id, name: action.payload.name, price: action.payload.price, image: action.payload.image, quantity: 1 }];
       }
-      return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue) };
+      return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue, state.deliveryFee) };
     }
     case 'REMOVE_ITEM':
       newItems = state.items.filter(item => item.id !== action.payload);
-      return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue) };
+      return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue, state.deliveryFee) };
     case 'INCREMENT_QUANTITY':
       newItems = state.items.map(item =>
         item.id === action.payload ? { ...item, quantity: item.quantity + 1 } : item
       );
-      return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue) };
+      return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue, state.deliveryFee) };
     case 'DECREMENT_QUANTITY':
       newItems = state.items
         .map(item =>
           item.id === action.payload ? { ...item, quantity: item.quantity - 1 } : item
         )
         .filter(item => item.quantity > 0);
-      return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue) };
+      return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue, state.deliveryFee) };
     case 'CLEAR_CART':
       return { ...initialState };
     case 'SET_COMMENT':
         return { ...state, comment: action.payload };
     case 'SET_DISCOUNT': {
         const { value, type } = action.payload;
-        const totals = calculateTotals(state.items, type, value);
+        const totals = calculateTotals(state.items, type, value, state.deliveryFee);
         return { ...state, discountValue: value, discountType: type, ...totals };
     }
     case 'CLEAR_DISCOUNT': {
-        const totals = calculateTotals(state.items, 'fixed', 0);
+        const totals = calculateTotals(state.items, 'fixed', 0, state.deliveryFee);
         return { ...state, discountValue: 0, discountType: 'fixed', ...totals };
+    }
+    case 'SET_DELIVERY_FEE': {
+        const totals = calculateTotals(state.items, state.discountType, state.discountValue, action.payload);
+        return { ...state, ...totals };
     }
     default:
       return state;

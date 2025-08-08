@@ -1,4 +1,5 @@
 
+
 export type Category = {
   id: string;
   name: string;
@@ -49,6 +50,7 @@ export type Order = {
     discount?: number;
     paymentMethod?: PaymentMethod;
     address?: string;
+    deliveryFee?: number;
 }
 
     
