@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { updateOrderStatus } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import CompletedOrdersView from './CompletedOrdersView';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 interface OrdersViewProps {
   orders: Order[];
@@ -25,7 +26,8 @@ const orderTypeIcons = {
 function OngoingOrdersView({ orders, onStatusUpdate }: { orders: Order[], onStatusUpdate: OrdersViewProps['onStatusUpdate'] }) {
     const { toast } = useToast();
 
-    const handleUpdateStatus = async (orderId: string, status: OrderStatus) => {
+    const handleUpdateStatus = async (e: React.MouseEvent<HTMLButtonElement>, orderId: string, status: OrderStatus) => {
+        e.stopPropagation(); // Prevent accordion from toggling
         const result = await updateOrderStatus(orderId, status);
         if (result.success) {
             onStatusUpdate(orderId, status);
@@ -50,42 +52,44 @@ function OngoingOrdersView({ orders, onStatusUpdate }: { orders: Order[], onStat
             <p className="text-muted-foreground text-center">No ongoing orders.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          <Accordion type="multiple" className="space-y-2">
               {orders.map(order => {
                 const Icon = orderTypeIcons[order.orderType] || Hourglass;
                 return (
-                    <Card key={order.id} className="bg-card flex flex-col">
-                    <CardHeader className="p-4 flex flex-row items-center gap-4">
-                        <Icon className="h-8 w-8 text-muted-foreground" />
-                        <div>
-                        <CardTitle className="text-lg">Order #{order.id.slice(-6)}</CardTitle>
-                        <CardDescription>
-                            {order.orderType} - {new Date(order.createdAt).toLocaleTimeString()}
-                        </CardDescription>
-                        </div>
-                    </CardHeader>
-                    <CardContent className="p-4 pt-0 flex-grow">
-                        <ul className="text-sm space-y-1">
-                        {order.items.map(item => (
-                            <li key={item.id} className="flex justify-between">
-                            <span>{item.quantity}x {item.name}</span>
-                            <span>£{(item.price * item.quantity).toFixed(2)}</span>
-                            </li>
-                        ))}
-                        </ul>
-                    </CardContent>
-                    <div className="p-4 pt-0 mt-auto">
-                        <p className="text-right font-bold mt-2 text-base border-t pt-2">Total: £{order.total.toFixed(2)}</p>
-                        <div className="grid grid-cols-3 gap-2 mt-4">
-                            <Button size="sm" variant="destructive" onClick={() => handleUpdateStatus(order.id, 'Cancelled')}>Cancel</Button>
-                            <Button size="sm" variant="outline" onClick={() => handleUpdateStatus(order.id, 'Ready')}>Ready</Button>
-                            <Button size="sm" variant="default" onClick={() => handleUpdateStatus(order.id, 'Completed')}>Done</Button>
-                        </div>
-                    </div>
-                    </Card>
+                    <AccordionItem value={order.id} key={order.id} className="bg-card border-none rounded-lg shadow-neumorphic-sm">
+                        <AccordionTrigger className="p-4 hover:no-underline rounded-lg">
+                            <div className="flex items-center gap-4 w-full">
+                                <Icon className="h-8 w-8 text-muted-foreground" />
+                                <div className="flex-1 text-left">
+                                <p className="font-bold text-lg">Order #{order.id.slice(-6)}</p>
+                                <p className="text-sm text-muted-foreground">
+                                    {order.orderType} - {new Date(order.createdAt).toLocaleTimeString()}
+                                </p>
+                                </div>
+                                 <div className="flex items-center gap-2 pr-4">
+                                    <Button size="sm" variant="destructive" onClick={(e) => handleUpdateStatus(e, order.id, 'Cancelled')}>Cancel</Button>
+                                    <Button size="sm" variant="outline" onClick={(e) => handleUpdateStatus(e, order.id, 'Ready')}>Ready</Button>
+                                    <Button size="sm" variant="default" onClick={(e) => handleUpdateStatus(e, order.id, 'Completed')}>Done</Button>
+                                </div>
+                            </div>
+                        </AccordionTrigger>
+                        <AccordionContent className="p-4 pt-0">
+                            <div className="border-t pt-4">
+                                <ul className="text-sm space-y-1">
+                                {order.items.map(item => (
+                                    <li key={item.id} className="flex justify-between">
+                                    <span>{item.quantity}x {item.name}</span>
+                                    <span>£{(item.price * item.quantity).toFixed(2)}</span>
+                                    </li>
+                                ))}
+                                </ul>
+                                <p className="text-right font-bold mt-2 text-base border-t pt-2">Total: £{order.total.toFixed(2)}</p>
+                           </div>
+                        </AccordionContent>
+                    </AccordionItem>
                 )
               })}
-            </div>
+            </Accordion>
         )}
       </div>
     </ScrollArea>
@@ -94,8 +98,8 @@ function OngoingOrdersView({ orders, onStatusUpdate }: { orders: Order[], onStat
 
 
 export default function OrdersView({ orders, onStatusUpdate }: OrdersViewProps) {
-  const ongoingOrders = orders.filter(o => o.status === 'Pending');
-  const completedOrders = orders.filter(o => o.status === 'Completed' || o.status === 'Cancelled' || o.status === 'Ready');
+  const ongoingOrders = orders.filter(o => o.status === 'Pending' || o.status === 'Ready');
+  const completedOrders = orders.filter(o => o.status === 'Completed' || o.status === 'Cancelled');
 
   return (
     <div className="p-4 md:p-6 h-full flex flex-col">
