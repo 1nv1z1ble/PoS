@@ -102,7 +102,7 @@ export async function getOrders(): Promise<Order[]> {
   const { rows } = await pool.query(query);
 
   return rows.map(row => {
-    const orderTypeString = (row.order_type || 'dine_in') as string;
+    const orderTypeString = (row.order_type || 'dine_in');
     const orderType = orderTypeString.replace('_', '-').split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('-') as Order['orderType'];
     const status = (row.status.charAt(0).toUpperCase() + row.status.slice(1)) as OrderStatus;
 
@@ -171,7 +171,7 @@ export async function addOrder(order: Order) {
   }
 }
 
-export async function setOrderStatus(orderId: string, status: 'pending' | 'completed' | 'cancelled' | 'ready') {
+export async function setOrderStatus(orderId: string, status: 'pending' | 'completed' | 'cancelled' | 'ready' | 'accepted' | 'rejected') {
     const pool = getPool();
     const query = `UPDATE orders SET status = $1 WHERE id = $2`;
     await pool.query(query, [status, orderId]);

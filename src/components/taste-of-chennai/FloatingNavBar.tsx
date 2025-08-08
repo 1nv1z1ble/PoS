@@ -14,13 +14,20 @@ const navItems: { view: View, label: string, icon: React.ElementType }[] = [
     { view: 'tables', label: 'Tables', icon: Utensils },
 ]
 
-export default function FloatingNavBar() {
+interface FloatingNavBarProps {
+    isFlashing?: boolean;
+}
+
+export default function FloatingNavBar({ isFlashing = false }: FloatingNavBarProps) {
     const { currentView, setView } = useView();
     const { state: { items }} = useCart();
     
     return (
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50">
-            <div className="relative flex items-center p-2 bg-background/80 backdrop-blur-lg rounded-2xl shadow-neumorphic-lg border">
+            <div className={cn(
+                "relative flex items-center p-2 bg-background/80 backdrop-blur-lg rounded-2xl shadow-neumorphic-lg border transition-all duration-300",
+                isFlashing && 'animate-flash-red-glow'
+            )}>
                 {navItems.map(item => (
                     <Button
                         key={item.view}

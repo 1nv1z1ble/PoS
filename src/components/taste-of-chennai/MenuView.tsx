@@ -13,7 +13,7 @@ import Cart from "./Cart";
 interface MenuViewProps {
     categories: CategoryFromDB[];
     menuItems: MenuItem[];
-    onOrderPlaced: (order: Order) => void;
+    onOrderPlaced: () => void;
 }
 
 export default function MenuView({ categories, menuItems, onOrderPlaced }: MenuViewProps) {

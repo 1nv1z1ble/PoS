@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { CategoryFromDB, MenuItem, Order, OrderType } from '@/lib/types';
 import { useView } from '@/contexts/ViewContext';
 import FloatingNavBar from '@/components/taste-of-chennai/FloatingNavBar';
@@ -20,21 +20,32 @@ interface PosPageClientProps {
 export default function PosPageClient({ categories, menuItems, initialOrders }: PosPageClientProps) {
   const [allOrders, setAllOrders] = useState<Order[]>(initialOrders);
   const { currentView } = useView();
+  const [newCollectionOrderId, setNewCollectionOrderId] = useState<string | null>(null);
+  const prevOrderIds = useRef(new Set(initialOrders.map(o => o.id)));
 
   useEffect(() => {
-    setAllOrders(initialOrders);
-  }, [initialOrders]);
+    const interval = setInterval(async () => {
+      const freshOrders = await getOrders();
+      
+      const newOrders = freshOrders.filter(o => !prevOrderIds.current.has(o.id));
+      const newCollectionOrder = newOrders.find(o => o.orderType === 'Collection' && o.status === 'Pending');
+
+      if (newCollectionOrder) {
+        setNewCollectionOrderId(newCollectionOrder.id);
+        setTimeout(() => setNewCollectionOrderId(null), 5000); // Stop flashing after 5s
+      }
+      
+      setAllOrders(freshOrders);
+      prevOrderIds.current = new Set(freshOrders.map(o => o.id));
+
+    }, 5000); // Poll every 5 seconds
+
+    return () => clearInterval(interval);
+  }, []);
 
   const refreshOrders = async () => {
     const freshOrders = await getOrders();
     setAllOrders(freshOrders);
-  };
-
-  const handleOrderPlaced = (order: Order) => {
-    // The status from the DB is 'accepted', but for the UI flow we'll consider it 'Pending' until explicitly completed.
-    const newOrder = { ...order, status: 'Pending' as const };
-    setAllOrders(prev => [newOrder, ...prev]);
-    refreshOrders();
   };
   
   const handleOrderStatusUpdate = (orderId: string, status: Order['status']) => {
@@ -43,6 +54,7 @@ export default function PosPageClient({ categories, menuItems, initialOrders }: 
         order.id === orderId ? { ...order, status } : order
       )
     );
+    // After an update, refresh from DB to ensure consistency
     refreshOrders();
   };
 
@@ -54,17 +66,17 @@ export default function PosPageClient({ categories, menuItems, initialOrders }: 
         return <MenuView 
           categories={categories} 
           menuItems={menuItems} 
-          onOrderPlaced={handleOrderPlaced}
+          onOrderPlaced={refreshOrders}
           />;
       case 'orders':
-        return <OrdersView orders={allOrders} onStatusUpdate={handleOrderStatusUpdate} />;
+        return <OrdersView orders={allOrders} onStatusUpdate={handleOrderStatusUpdate} newOrderId={newCollectionOrderId} />;
       case 'tables':
         return <TablesView orders={dineInOrders} />;
       default:
         return <MenuView 
           categories={categories} 
           menuItems={menuItems} 
-          onOrderPlaced={handleOrderPlaced}
+          onOrderPlaced={refreshOrders}
           />;
     }
   }
@@ -74,7 +86,7 @@ export default function PosPageClient({ categories, menuItems, initialOrders }: 
       <div className="flex-1 overflow-hidden">
         {renderView()}
       </div>
-      <FloatingNavBar />
+      <FloatingNavBar isFlashing={!!newCollectionOrderId} />
     </div>
   );
 }

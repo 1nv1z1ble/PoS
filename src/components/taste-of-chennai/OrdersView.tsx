@@ -4,16 +4,18 @@ import React from 'react';
 import type { Order, OrderStatus } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Utensils, ShoppingBag, Truck, CheckCircle, Ban, Hourglass, Check } from 'lucide-react';
+import { Utensils, ShoppingBag, Truck, Check, X, Hourglass, CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { updateOrderStatus } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import CompletedOrdersView from './CompletedOrdersView';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
 
 interface OrdersViewProps {
   orders: Order[];
   onStatusUpdate: (orderId: string, status: OrderStatus) => void;
+  newOrderId: string | null;
 }
 
 const orderTypeIcons = {
@@ -22,7 +24,7 @@ const orderTypeIcons = {
   'Delivery': Truck,
 };
 
-function OngoingOrdersView({ orders, onStatusUpdate }: { orders: Order[], onStatusUpdate: OrdersViewProps['onStatusUpdate'] }) {
+function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Order[], onStatusUpdate: OrdersViewProps['onStatusUpdate'], newOrderId: string | null }) {
     const { toast } = useToast();
 
     const handleUpdateStatus = async (e: React.MouseEvent<HTMLButtonElement>, orderId: string, status: OrderStatus) => {
@@ -54,9 +56,45 @@ function OngoingOrdersView({ orders, onStatusUpdate }: { orders: Order[], onStat
           <div className="space-y-2">
               {orders.map(order => {
                 const Icon = orderTypeIcons[order.orderType] || Hourglass;
+                const isNewCollectionOrder = newOrderId === order.id;
+
+                const renderActionButtons = () => {
+                    if (order.orderType === 'Collection' && order.status === 'Pending') {
+                        return (
+                             <div className="flex items-center gap-2 pr-2">
+                                <Button size="icon" variant="destructive" onClick={(e) => handleUpdateStatus(e, order.id, 'Rejected')}>
+                                    <X className="h-5 w-5" />
+                                </Button>
+                                <Button size="icon" variant="default" onClick={(e) => handleUpdateStatus(e, order.id, 'Accepted')}>
+                                    <Check className="h-5 w-5" />
+                                </Button>
+                            </div>
+                        )
+                    }
+
+                    if (order.status === 'Rejected' || order.status === 'Cancelled') {
+                        return null; // No actions for rejected/cancelled orders in this view
+                    }
+
+                    return (
+                        <div className="flex items-center gap-2 pr-2">
+                          <Button size="sm" variant="destructive" onClick={(e) => handleUpdateStatus(e, order.id, 'Cancelled')}>Cancel</Button>
+                          <Button size="icon" variant="outline" onClick={(e) => handleUpdateStatus(e, order.id, 'Ready')} disabled={order.status === 'Ready'}>
+                            <Hourglass className="h-5 w-5" />
+                          </Button>
+                          <Button size="icon" variant="default" onClick={(e) => handleUpdateStatus(e, order.id, 'Completed')} disabled={order.status !== 'Ready'}>
+                            <CheckCircle className="h-5 w-5" />
+                          </Button>
+                      </div>
+                    )
+                }
+
                 return (
                   <Dialog key={order.id}>
-                    <div className="flex items-center gap-2 bg-card border-none rounded-lg shadow-neumorphic-sm p-2">
+                    <div className={cn(
+                        "flex items-center gap-2 bg-card border-none rounded-lg shadow-neumorphic-sm p-2 transition-all duration-300",
+                        isNewCollectionOrder && "animate-flash-red-glow"
+                        )}>
                       <DialogTrigger asChild>
                         <div className="flex-1 p-2 rounded-lg hover:bg-muted/50 cursor-pointer">
                             <div className="flex items-center gap-4 w-full">
@@ -64,21 +102,13 @@ function OngoingOrdersView({ orders, onStatusUpdate }: { orders: Order[], onStat
                                 <div className="flex-1 text-left">
                                 <p className="font-bold text-lg">Order #{order.id.slice(-6)}</p>
                                 <p className="text-sm text-muted-foreground">
-                                    {order.orderType} - {new Date(order.createdAt).toLocaleTimeString()}
+                                    {order.orderType} - {new Date(order.createdAt).toLocaleTimeString()} - <span className="font-bold">{order.status}</span>
                                 </p>
                                 </div>
                             </div>
                         </div>
                       </DialogTrigger>
-                      <div className="flex items-center gap-2 pr-2">
-                          <Button size="sm" variant="destructive" onClick={(e) => handleUpdateStatus(e, order.id, 'Cancelled')}>Cancel</Button>
-                          <Button size="icon" variant="outline" onClick={(e) => handleUpdateStatus(e, order.id, 'Ready')}>
-                            <Check className="h-5 w-5" />
-                          </Button>
-                          <Button size="icon" variant="default" onClick={(e) => handleUpdateStatus(e, order.id, 'Completed')}>
-                            <CheckCircle className="h-5 w-5" />
-                          </Button>
-                      </div>
+                      {renderActionButtons()}
                     </div>
                     <DialogContent>
                         <DialogHeader>
@@ -107,9 +137,9 @@ function OngoingOrdersView({ orders, onStatusUpdate }: { orders: Order[], onStat
 }
 
 
-export default function OrdersView({ orders, onStatusUpdate }: OrdersViewProps) {
-  const ongoingOrders = orders.filter(o => o.status === 'Pending' || o.status === 'Ready');
-  const completedOrders = orders.filter(o => o.status === 'Completed' || o.status === 'Cancelled');
+export default function OrdersView({ orders, onStatusUpdate, newOrderId }: OrdersViewProps) {
+  const ongoingOrders = orders.filter(o => o.status !== 'Completed' && o.status !== 'Cancelled' && o.status !== 'Rejected');
+  const completedOrders = orders.filter(o => o.status === 'Completed' || o.status === 'Cancelled' || o.status === 'Rejected');
 
   return (
     <div className="p-4 md:p-6 h-full flex flex-col">
@@ -120,7 +150,7 @@ export default function OrdersView({ orders, onStatusUpdate }: OrdersViewProps) 
           <TabsTrigger value="completed">Completed</TabsTrigger>
         </TabsList>
         <TabsContent value="ongoing" className="flex-grow">
-          <OngoingOrdersView orders={ongoingOrders} onStatusUpdate={onStatusUpdate} />
+          <OngoingOrdersView orders={ongoingOrders} onStatusUpdate={onStatusUpdate} newOrderId={newOrderId} />
         </TabsContent>
         <TabsContent value="completed" className="flex-grow">
           <CompletedOrdersView orders={completedOrders} />

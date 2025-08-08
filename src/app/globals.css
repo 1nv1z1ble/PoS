@@ -57,3 +57,14 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer utilities {
+  @keyframes flash-red-glow {
+    0%, 100% { box-shadow: 0 0 5px theme('colors.background'); }
+    50% { box-shadow: 0 0 20px 5px theme('colors.red.500 / 0.7'); }
+  }
+
+  .animate-flash-red-glow {
+    animation: flash-red-glow 2s ease-in-out infinite;
+  }
+}
