@@ -63,11 +63,13 @@ function getDistanceInMiles(lat1: number, lon1: number, lat2: number, lon2: numb
 
 export async function validateAddress(customerAddress: string): Promise<ValidateAddressOutput> {
   try {
-    const fullCustomerAddress = `${customerAddress}, UK`;
+    // No need to add ", UK" here if the postcode is a UK postcode.
+    // The google maps API is smart enough to figure it out, and adding it
+    // can sometimes confuse it if the street name is common.
 
     const [restaurantCoords, customerCoords] = await Promise.all([
         getCoords(RESTAURANT_ADDRESS),
-        getCoords(fullCustomerAddress),
+        getCoords(customerAddress),
     ]);
 
     const distance = getDistanceInMiles(
