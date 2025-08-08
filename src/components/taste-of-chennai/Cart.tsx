@@ -7,7 +7,7 @@ import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Plus, Minus, Trash2, ShoppingCart, Percent, PoundSterling, X } from 'lucide-react';
+import { Plus, Minus, Trash2, ShoppingCart, Percent, PoundSterling, X, Pencil, Ticket } from 'lucide-react';
 import type { CartItem, Order, OrderType, DiscountType } from '@/lib/types';
 import CartViewSelector, { CartView } from './CartViewSelector';
 import CompletedOrdersView from './CompletedOrdersView';
@@ -16,6 +16,15 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+  DialogClose,
+} from "@/components/ui/dialog"
 
 interface CartProps {
     onOrderPlaced: (order: Order, orderType: OrderType) => void;
@@ -85,43 +94,73 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
 
           {items.length > 0 && (
             <div className="mt-auto border-t bg-card p-6">
-               <div className="space-y-4">
-                <div>
-                    <Label htmlFor="comments">Comments</Label>
-                    <Textarea 
-                        id="comments"
-                        placeholder="Add any special instructions..."
-                        value={comment}
-                        onChange={(e) => dispatch({ type: 'SET_COMMENT', payload: e.target.value })}
-                        className="mt-1"
-                    />
-                </div>
-                <div>
-                    <Label>Discount</Label>
-                    <div className="flex items-center gap-2 mt-1">
-                        <RadioGroup defaultValue="fixed" className="flex" onValueChange={handleDiscountTypeChange} value={discountType}>
-                            <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="fixed" id="r-fixed" />
-                                <Label htmlFor="r-fixed" className="flex items-center gap-1"><PoundSterling className="h-4 w-4" /> Fixed</Label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="percentage" id="r-perc" />
-                                <Label htmlFor="r-perc" className="flex items-center gap-1"><Percent className="h-4 w-4" /> Percent</Label>
-                            </div>
-                        </RadioGroup>
-                         <Input 
-                            type="number" 
-                            placeholder="0"
-                            value={discountValue || ''}
-                            onChange={handleDiscountValueChange}
-                            className="max-w-[100px]"
+               <div className="grid grid-cols-2 gap-2 mb-4">
+                 <Dialog>
+                    <DialogTrigger asChild>
+                        <Button variant="outline"><Pencil className="mr-2 h-4 w-4" /> Comment</Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Add Order Comment</DialogTitle>
+                        </DialogHeader>
+                        <Textarea 
+                            id="comments"
+                            placeholder="Add any special instructions..."
+                            value={comment}
+                            onChange={(e) => dispatch({ type: 'SET_COMMENT', payload: e.target.value })}
+                            className="mt-1 min-h-[100px]"
                         />
-                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => dispatch({type: 'CLEAR_DISCOUNT'})} aria-label="Remove discount">
-                            <X className="h-4 w-4" />
-                        </Button>
-                    </div>
-                </div>
+                        <DialogFooter>
+                          <DialogClose asChild>
+                            <Button>Save</Button>
+                          </DialogClose>
+                        </DialogFooter>
+                    </DialogContent>
+                 </Dialog>
+                 <Dialog>
+                    <DialogTrigger asChild>
+                         <Button variant="outline"><Ticket className="mr-2 h-4 w-4" /> Discount</Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Apply Discount</DialogTitle>
+                        </DialogHeader>
+                         <div>
+                            <Label>Discount Type</Label>
+                            <RadioGroup defaultValue="fixed" className="flex mt-2" onValueChange={handleDiscountTypeChange} value={discountType}>
+                                <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="fixed" id="r-fixed" />
+                                    <Label htmlFor="r-fixed" className="flex items-center gap-1"><PoundSterling className="h-4 w-4" /> Fixed</Label>
+                                </div>
+                                <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="percentage" id="r-perc" />
+                                    <Label htmlFor="r-perc" className="flex items-center gap-1"><Percent className="h-4 w-4" /> Percent</Label>
+                                </div>
+                            </RadioGroup>
+                         </div>
+                         <div>
+                            <Label>Value</Label>
+                             <Input 
+                                type="number" 
+                                placeholder="0"
+                                value={discountValue || ''}
+                                onChange={handleDiscountValueChange}
+                                className="mt-1"
+                            />
+                         </div>
+                        <DialogFooter>
+                          <Button variant="ghost" onClick={() => dispatch({type: 'CLEAR_DISCOUNT'})}>
+                            Clear Discount
+                          </Button>
+                           <DialogClose asChild>
+                              <Button>Apply</Button>
+                            </DialogClose>
+                        </DialogFooter>
+                    </DialogContent>
+                 </Dialog>
               </div>
+              
+               {comment && <p className="text-sm text-muted-foreground p-2 border rounded-md mb-4"><b>Comment:</b> {comment}</p>}
               
               <Separator className="my-4" />
 
@@ -132,7 +171,7 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                 </div>
                  {discountAmount > 0 && (
                     <div className="flex justify-between text-destructive">
-                        <span>Discount</span>
+                        <span>Discount ({discountType === 'percentage' ? `${discountValue}%` : `£${discountValue.toFixed(2)}`})</span>
                         <span className="font-semibold">-£{discountAmount.toFixed(2)}</span>
                     </div>
                 )}
@@ -190,3 +229,5 @@ function CartItemRow({ item }: { item: CartItem }) {
     </li>
   )
 }
+
+    
