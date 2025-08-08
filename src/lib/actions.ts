@@ -8,7 +8,6 @@ export async function createOrder(order: Order) {
     const orderToSave: Order = {
       ...order,
       // The order type from the UI needs to be mapped to the DB enum values.
-      // 'Dine-In' -> 'dine_in'
       orderType: order.orderType.toLowerCase().replace('-', '_') as any,
       // The status from the UI needs to be mapped to the DB enum values.
       status: order.status.toLowerCase() as any,
@@ -21,7 +20,7 @@ export async function createOrder(order: Order) {
     const finalOrder: Order = {
         ...order,
         id: newOrderFromDb.id,
-        createdAt: newOrderFromDb.created_at,
+        createdAt: newOrderFromDb.createdAt,
         // The status in the UI flow is 'Pending', not 'pending'.
         // The db now handles 'pending'. We pass back what the UI expects.
         status: 'Pending' 
@@ -33,5 +32,3 @@ export async function createOrder(order: Order) {
     return { success: false, error: error.message || 'Failed to save order to the database.' };
   }
 }
-
-    
