@@ -35,7 +35,7 @@ interface CartProps {
 export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: CartProps) {
   const { state, dispatch } = useCart();
   const { items, subtotal, total, orderType, comment, discountType, discountValue, discountAmount } = state;
-  const [cartView, setCartView] = useState<CartView>('current');
+  const [cartView, setCartView] = useState<CartView>('ongoing');
 
   const handleCheckout = () => {
     if(items.length === 0) {
@@ -73,7 +73,7 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
     <div className="flex h-full flex-col">
       <CartViewSelector selectedView={cartView} onSelectView={setCartView} />
 
-      {cartView === 'current' && (
+      {cartView === 'ongoing' && (
         <>
           <ScrollArea className="flex-1">
             <div className="p-4">
@@ -81,7 +81,7 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                 <div className="flex h-full min-h-[300px] flex-col items-center justify-center text-center text-muted-foreground">
                   <ShoppingCart className="h-16 w-16" />
                   <p className="mt-4 text-lg font-semibold">Your cart is empty</p>
-                  <p>Add items from the menu to get started.</p>
+                  <p className="text-sm">Add items from the menu to get started.</p>
                 </div>
               ) : (
                 <ul className="space-y-4">
@@ -92,11 +92,11 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
           </ScrollArea>
 
           {items.length > 0 && (
-            <div className="mt-auto border-t bg-card p-6">
+            <div className="mt-auto border-t bg-card p-4">
                <div className="grid grid-cols-2 gap-2 mb-4">
                  <Dialog>
                     <DialogTrigger asChild>
-                        <Button variant="outline" size="sm"><Pencil className="mr-2 h-4 w-4" /> Comment</Button>
+                        <Button variant="outline" size="sm"><Pencil className="mr-2 h-3 w-3" /> Comment</Button>
                     </DialogTrigger>
                     <DialogContent>
                         <DialogHeader>
@@ -118,7 +118,7 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                  </Dialog>
                  <Dialog>
                     <DialogTrigger asChild>
-                         <Button variant="outline" size="sm"><Ticket className="mr-2 h-4 w-4" /> Discount</Button>
+                         <Button variant="outline" size="sm"><Ticket className="mr-2 h-3 w-3" /> Discount</Button>
                     </DialogTrigger>
                     <DialogContent>
                         <DialogHeader>
@@ -158,29 +158,29 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                  </Dialog>
               </div>
               
-               {comment && <p className="text-sm text-muted-foreground p-2 border rounded-md mb-4"><b>Comment:</b> {comment}</p>}
+               {comment && <p className="text-xs text-muted-foreground p-2 border rounded-md mb-2"><b>Comment:</b> {comment}</p>}
               
-              <Separator className="my-4" />
+              <Separator className="my-2" />
 
-              <div className="space-y-2 text-lg">
+              <div className="space-y-1 text-sm">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span className="font-semibold">£{subtotal.toFixed(2)}</span>
+                  <span className="font-medium">£{subtotal.toFixed(2)}</span>
                 </div>
                  {discountAmount > 0 && (
-                    <div className="flex justify-between text-destructive">
+                    <div className="flex justify-between text-destructive text-xs">
                         <span>Discount ({discountType === 'percentage' ? `${discountValue}%` : `£${discountValue.toFixed(2)}`})</span>
-                        <span className="font-semibold">-£{discountAmount.toFixed(2)}</span>
+                        <span className="font-medium">-£{discountAmount.toFixed(2)}</span>
                     </div>
                 )}
-                <Separator className="my-2 bg-border/50" />
-                <div className="flex justify-between text-2xl font-bold text-foreground">
+                <Separator className="my-1 bg-border/50" />
+                <div className="flex justify-between text-lg font-bold text-foreground">
                   <span>Total</span>
                   <span>£{total.toFixed(2)}</span>
                 </div>
               </div>
-              <div className="mt-6 grid grid-cols-1 gap-4">
-                <Button onClick={handleCheckout} size="lg" className="h-14 text-xl font-bold">
+              <div className="mt-4 grid grid-cols-1 gap-4">
+                <Button onClick={handleCheckout} size="lg" className="h-12 text-base font-bold">
                   Checkout
                 </Button>
               </div>
@@ -198,30 +198,30 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
 function CartItemRow({ item }: { item: CartItem }) {
   const { dispatch } = useCart();
   return (
-    <li className="flex items-center gap-4">
-      <div className="relative aspect-square h-16 w-16 shrink-0 overflow-hidden rounded-md border-2 border-border/50">
+    <li className="flex items-center gap-3">
+      <div className="relative aspect-square h-14 w-14 shrink-0 overflow-hidden rounded-md">
         <Image 
           src={item.image} 
           alt={item.name} 
           fill
           className="object-cover" 
-          sizes="64px"
+          sizes="56px"
         />
       </div>
       <div className="flex-1">
-        <p className="font-semibold">{item.name}</p>
-        <p className="text-muted-foreground">£{item.price.toFixed(2)}</p>
+        <p className="font-semibold text-sm">{item.name}</p>
+        <p className="text-muted-foreground text-xs">£{item.price.toFixed(2)}</p>
       </div>
-      <div className="flex items-center gap-2">
-        <Button size="icon" variant="outline" className="h-8 w-8" onClick={() => dispatch({ type: 'DECREMENT_QUANTITY', payload: item.id })}>
-          <Minus className="h-4 w-4" />
+      <div className="flex items-center gap-1.5">
+        <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => dispatch({ type: 'DECREMENT_QUANTITY', payload: item.id })}>
+          <Minus className="h-3 w-3" />
         </Button>
-        <span className="w-6 text-center font-bold">{item.quantity}</span>
-        <Button size="icon" variant="outline" className="h-8 w-8" onClick={() => dispatch({ type: 'INCREMENT_QUANTITY', payload: item.id })}>
-          <Plus className="h-4 w-4" />
+        <span className="w-5 text-center font-bold text-sm">{item.quantity}</span>
+        <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => dispatch({ type: 'INCREMENT_QUANTITY', payload: item.id })}>
+          <Plus className="h-3 w-3" />
         </Button>
-        <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:bg-destructive/20 hover:text-destructive" onClick={() => dispatch({ type: 'REMOVE_ITEM', payload: item.id })}>
-          <Trash2 className="h-4 w-4" />
+        <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:bg-destructive/20 hover:text-destructive" onClick={() => dispatch({ type: 'REMOVE_ITEM', payload: item.id })}>
+          <Trash2 className="h-3 w-3" />
         </Button>
       </div>
     </li>

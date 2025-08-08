@@ -3,10 +3,10 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { ShoppingCart, CheckCircle, Utensils } from 'lucide-react';
 
-export type CartView = 'current' | 'completed' | 'dine-in';
+export type CartView = 'ongoing' | 'completed' | 'dine-in';
 
 const viewTypes: { id: CartView, label: string, icon: React.ElementType }[] = [
-    { id: 'current', label: 'Ongoing', icon: ShoppingCart },
+    { id: 'ongoing', label: 'Ongoing', icon: ShoppingCart },
     { id: 'completed', label: 'Completed', icon: CheckCircle },
     { id: 'dine-in', label: 'Dine-In', icon: Utensils },
 ];
