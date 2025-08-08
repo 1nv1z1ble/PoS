@@ -52,7 +52,7 @@ export default function MenuItemCard({ item }: MenuItemCardProps) {
 
       <div className="absolute inset-0 flex flex-col justify-end p-4 text-primary-foreground">
         <h3 className="font-headline text-xl font-bold leading-tight">{name}</h3>
-        <p className="self-end text-2xl font-bold">${price.toFixed(2)}</p>
+        <p className="self-end text-2xl font-bold">£{price.toFixed(2)}</p>
       </div>
     </button>
   );

@@ -1,18 +1,7 @@
 'use server';
 
 import { Pool } from 'pg';
-import type { Category, CategoryFromDB, MenuItem } from './types';
-import { UtensilsCrossed, CupSoda, CakeSlice, Flame, Fish, Sparkles } from 'lucide-react';
-
-const iconMap: { [key: string]: React.ElementType } = {
-  'starters': Sparkles,
-  'main course': UtensilsCrossed,
-  'tandoor': Flame,
-  'seafood': Fish,
-  'desserts': CakeSlice,
-  'beverages': CupSoda,
-  'default': UtensilsCrossed,
-};
+import type { CategoryFromDB, MenuItem } from './types';
 
 let pool: Pool | undefined;
 
@@ -50,14 +39,18 @@ export async function getMenuItems(): Promise<MenuItem[]> {
       menuitems
   `);
 
-  return res.rows.map(row => ({
-    id: String(row.id),
-    name: row.name,
-    price: parseFloat(row.price),
-    category: String(row.categoryid),
-    isAvailable: true,
-    isVegetarian: false, // Defaulting to false as we don't have this info
-    image: `https://placehold.co/300x300.png`,
-    dataAiHint: row.name.toLowerCase(),
-  }));
+  return res.rows.map(row => {
+    const imageSrc = `https://placehold.co/300x300.png`;
+    
+    return {
+      id: String(row.id),
+      name: row.name,
+      price: parseFloat(row.price),
+      category: String(row.categoryid),
+      isAvailable: true, 
+      isVegetarian: false, // Defaulting to false as we don't have this info
+      image: imageSrc,
+      dataAiHint: row.name.toLowerCase(),
+    }
+  });
 }

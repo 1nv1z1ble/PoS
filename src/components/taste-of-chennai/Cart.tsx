@@ -35,7 +35,7 @@ export default function Cart() {
 
     toast({
       title: "Order Placed!",
-      description: `Your ${orderType} order for $${total.toFixed(2)} has been successfully placed.`,
+      description: `Your ${orderType} order for £${total.toFixed(2)} has been successfully placed.`,
     });
 
     dispatch({ type: 'CLEAR_CART' });
@@ -83,16 +83,16 @@ export default function Cart() {
           <div className="space-y-2 text-lg">
             <div className="flex justify-between">
               <span>Subtotal</span>
-              <span className="font-semibold">${subtotal.toFixed(2)}</span>
+              <span className="font-semibold">£{subtotal.toFixed(2)}</span>
             </div>
             <div className="flex justify-between">
               <span>Tax (8%)</span>
-              <span className="font-semibold">${tax.toFixed(2)}</span>
+              <span className="font-semibold">£{tax.toFixed(2)}</span>
             </div>
             <Separator className="my-2 bg-border/50" />
             <div className="flex justify-between text-2xl font-bold text-foreground">
               <span>Total</span>
-              <span>${total.toFixed(2)}</span>
+              <span>£{total.toFixed(2)}</span>
             </div>
           </div>
           <Button onClick={handleCheckout} size="lg" className="mt-6 w-full h-14 text-xl font-bold" variant="destructive">
@@ -111,7 +111,7 @@ function CartItemRow({ item }: { item: CartItem }) {
       <Image src={item.image} alt={item.name} width={64} height={64} className="rounded-md border-2 border-border/50" />
       <div className="flex-1">
         <p className="font-semibold">{item.name}</p>
-        <p className="text-muted-foreground">${item.price.toFixed(2)}</p>
+        <p className="text-muted-foreground">£{item.price.toFixed(2)}</p>
       </div>
       <div className="flex items-center gap-2">
         <Button size="icon" variant="outline" className="h-8 w-8" onClick={() => dispatch({ type: 'DECREMENT_QUANTITY', payload: item.id })}>
