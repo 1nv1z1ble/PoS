@@ -30,6 +30,8 @@ export type CartItem = {
   image: string;
 };
 
+export type DiscountType = 'percentage' | 'fixed';
+
 export type OrderType = 'Dine-In' | 'Takeaway' | 'Delivery';
 
 export type Order = {
@@ -41,4 +43,6 @@ export type Order = {
     orderType: OrderType;
     createdAt: Date;
     table?: string;
+    comment?: string;
+    discount?: number;
 }

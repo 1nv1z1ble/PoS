@@ -7,11 +7,15 @@ import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Plus, Minus, Trash2, ShoppingCart } from 'lucide-react';
-import type { CartItem, Order, OrderType } from '@/lib/types';
+import { Plus, Minus, Trash2, ShoppingCart, Percent, PoundSterling, X } from 'lucide-react';
+import type { CartItem, Order, OrderType, DiscountType } from '@/lib/types';
 import CartViewSelector, { CartView } from './CartViewSelector';
 import CompletedOrdersView from './CompletedOrdersView';
 import DineInOrdersView from './DineInOrdersView';
+import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 interface CartProps {
     onOrderPlaced: (order: Order, orderType: OrderType) => void;
@@ -21,7 +25,7 @@ interface CartProps {
 
 export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: CartProps) {
   const { state, dispatch } = useCart();
-  const { items, subtotal, total, orderType } = state;
+  const { items, subtotal, total, orderType, comment, discountType, discountValue, discountAmount } = state;
   const [cartView, setCartView] = useState<CartView>('current');
 
   const handleCheckout = () => {
@@ -38,11 +42,24 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
         status: 'Pending',
         orderType: orderType,
         createdAt: new Date(),
+        comment: comment,
+        discount: discountAmount,
     };
 
     onOrderPlaced(newOrder, orderType);
     dispatch({ type: 'CLEAR_CART' });
   };
+  
+  const handleDiscountTypeChange = (type: string) => {
+    if (type === 'percentage' || type === 'fixed') {
+        dispatch({ type: 'SET_DISCOUNT', payload: { value: discountValue, type: type as DiscountType } });
+    }
+  }
+
+  const handleDiscountValueChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = parseFloat(e.target.value) || 0;
+    dispatch({ type: 'SET_DISCOUNT', payload: { value, type: discountType } });
+  }
 
   return (
     <div className="flex h-full flex-col">
@@ -68,11 +85,57 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
 
           {items.length > 0 && (
             <div className="mt-auto border-t bg-card p-6">
+               <div className="space-y-4">
+                <div>
+                    <Label htmlFor="comments">Comments</Label>
+                    <Textarea 
+                        id="comments"
+                        placeholder="Add any special instructions..."
+                        value={comment}
+                        onChange={(e) => dispatch({ type: 'SET_COMMENT', payload: e.target.value })}
+                        className="mt-1"
+                    />
+                </div>
+                <div>
+                    <Label>Discount</Label>
+                    <div className="flex items-center gap-2 mt-1">
+                        <RadioGroup defaultValue="fixed" className="flex" onValueChange={handleDiscountTypeChange} value={discountType}>
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="fixed" id="r-fixed" />
+                                <Label htmlFor="r-fixed" className="flex items-center gap-1"><PoundSterling className="h-4 w-4" /> Fixed</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="percentage" id="r-perc" />
+                                <Label htmlFor="r-perc" className="flex items-center gap-1"><Percent className="h-4 w-4" /> Percent</Label>
+                            </div>
+                        </RadioGroup>
+                         <Input 
+                            type="number" 
+                            placeholder="0"
+                            value={discountValue || ''}
+                            onChange={handleDiscountValueChange}
+                            className="max-w-[100px]"
+                        />
+                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => dispatch({type: 'CLEAR_DISCOUNT'})} aria-label="Remove discount">
+                            <X className="h-4 w-4" />
+                        </Button>
+                    </div>
+                </div>
+              </div>
+              
+              <Separator className="my-4" />
+
               <div className="space-y-2 text-lg">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
                   <span className="font-semibold">£{subtotal.toFixed(2)}</span>
                 </div>
+                 {discountAmount > 0 && (
+                    <div className="flex justify-between text-destructive">
+                        <span>Discount</span>
+                        <span className="font-semibold">-£{discountAmount.toFixed(2)}</span>
+                    </div>
+                )}
                 <Separator className="my-2 bg-border/50" />
                 <div className="flex justify-between text-2xl font-bold text-foreground">
                   <span>Total</span>
@@ -80,8 +143,8 @@ export default function Cart({ onOrderPlaced, completedOrders, dineInOrders }: C
                 </div>
               </div>
               <div className="mt-6 grid grid-cols-1 gap-4">
-                <Button onClick={handleCheckout} size="lg" className="h-14 text-xl font-bold" variant="destructive">
-                  Proceed to Payment
+                <Button onClick={handleCheckout} size="lg" className="h-14 text-xl font-bold">
+                  Checkout
                 </Button>
               </div>
             </div>
@@ -99,7 +162,7 @@ function CartItemRow({ item }: { item: CartItem }) {
   const { dispatch } = useCart();
   return (
     <li className="flex items-center gap-4">
-      <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md border-2 border-border/50">
+      <div className="relative aspect-square h-16 w-16 shrink-0 overflow-hidden rounded-md border-2 border-border/50">
         <Image 
           src={item.image} 
           alt={item.name} 
