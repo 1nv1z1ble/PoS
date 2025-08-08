@@ -30,10 +30,10 @@ export default function PosPageClient({ categories, menuItems }: PosPageClientPr
   const currentCategory = categories.find(c => c.id === selectedCategory);
 
   return (
-    <div className="flex h-screen flex-col bg-background">
-      <Header searchTerm={searchTerm} setSearchTerm={setSearchTerm} />
-      <div className="flex flex-1 overflow-hidden">
-        <main className="flex-1 overflow-y-auto p-6">
+    <div className="flex h-screen bg-background">
+      <main className="flex-1 flex flex-col overflow-hidden">
+        <Header searchTerm={searchTerm} setSearchTerm={setSearchTerm} />
+        <div className="flex-1 overflow-y-auto p-6">
           {!selectedCategory ? (
             <CategoryList
               categories={categories}
@@ -59,11 +59,11 @@ export default function PosPageClient({ categories, menuItems }: PosPageClientPr
               />
             </div>
           )}
-        </main>
-        <aside className="w-[380px] shrink-0 border-l bg-card shadow-2xl xl:w-[420px]">
-          <Cart />
-        </aside>
-      </div>
+        </div>
+      </main>
+      <aside className="w-[380px] shrink-0 border-l bg-card shadow-2xl xl:w-[420px]">
+        <Cart />
+      </aside>
     </div>
   );
 }

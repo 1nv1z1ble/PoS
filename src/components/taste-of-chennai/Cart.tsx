@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Plus, Minus, Trash2, ShoppingCart } from 'lucide-react';
-import type { OrderType, CartItem } from '@/lib/types';
+import type { CartItem } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import OrderTypeSelector from './OrderTypeSelector';
 
@@ -41,23 +41,9 @@ export default function Cart() {
     dispatch({ type: 'CLEAR_CART' });
   };
 
-  const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
-
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-20 shrink-0 items-center justify-between border-b px-6">
-        <h2 className="font-headline text-2xl font-bold">Current Order</h2>
-        <div className="relative">
-          <ShoppingCart className="h-8 w-8 text-foreground" />
-          {totalItems > 0 && (
-            <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-destructive text-sm font-bold text-destructive-foreground">
-              {totalItems}
-            </span>
-          )}
-        </div>
-      </div>
-
-      <OrderTypeSelector 
+       <OrderTypeSelector 
         selectedType={orderType} 
         onSelectType={(type) => dispatch({ type: 'SET_ORDER_TYPE', payload: type})}
       />
