@@ -33,12 +33,12 @@ export default function FloatingNavBar({ isFlashing = false }: FloatingNavBarPro
                         key={item.view}
                         variant="ghost"
                         className={cn(
-                            "flex flex-col h-16 w-20 rounded-2xl transition-all duration-300 ease-in-out px-4",
+                            "flex flex-col h-14 w-24 rounded-xl transition-all duration-300 ease-in-out px-4",
                             currentView === item.view ? "bg-primary/10 text-primary" : "text-muted-foreground"
                         )}
                         onClick={() => setView(item.view)}
                     >
-                        <item.icon className="h-6 w-6" />
+                        <item.icon className="h-5 w-5" />
                         <span className="text-xs font-bold">{item.label}</span>
                     </Button>
                 ))}
