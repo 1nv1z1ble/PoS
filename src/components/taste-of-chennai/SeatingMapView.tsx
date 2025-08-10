@@ -6,8 +6,14 @@ import { DndProvider, useDrag, useDrop } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import type { Order, Table } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { updateTableLayout } from '@/lib/actions';
+import { updateTableLayout, updateTable, deleteTable } from '@/lib/actions';
 import { Button } from '../ui/button';
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '../ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Trash2, Armchair } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 const ItemTypes = {
   TABLE: 'table',
@@ -22,9 +28,11 @@ interface DraggableTableProps {
   order?: Order;
   isEditMode: boolean;
   onMove: (id: string, x: number, y: number) => void;
+  onUpdate: (table: Table) => void;
+  onDelete: (id: string) => void;
 }
 
-const DraggableTable: React.FC<DraggableTableProps> = ({ table, order, isEditMode, onMove }) => {
+const DraggableTable: React.FC<DraggableTableProps> = ({ table, order, isEditMode, onMove, onUpdate, onDelete }) => {
   const [{ isDragging }, drag] = useDrag(() => ({
     type: ItemTypes.TABLE,
     item: { id: table.id, x: table.x, y: table.y, type: ItemTypes.TABLE },
@@ -33,6 +41,19 @@ const DraggableTable: React.FC<DraggableTableProps> = ({ table, order, isEditMod
       isDragging: monitor.isDragging(),
     }),
   }), [table.id, table.x, table.y, isEditMode]);
+
+  const [isEditDialogOpen, setEditDialogOpen] = useState(false);
+  const [editableTable, setEditableTable] = useState<Table>(table);
+
+  const handleUpdate = async () => {
+    onUpdate(editableTable);
+    setEditDialogOpen(false);
+  }
+
+  const handleDelete = () => {
+    onDelete(table.id);
+    setEditDialogOpen(false);
+  }
 
   const tableStyle: React.CSSProperties = {
     left: `${table.x * GRID_SIZE}px`,
@@ -45,23 +66,64 @@ const DraggableTable: React.FC<DraggableTableProps> = ({ table, order, isEditMod
   const isOccupied = !!order;
 
   return (
-    <div
-      ref={drag}
-      style={tableStyle}
-      className={cn(
-        "flex items-center justify-center font-bold text-card-foreground select-none transition-colors",
-        table.shape === 'square' && "w-16 h-16 rounded-md",
-        table.shape === 'rectangle' && "w-24 h-16 rounded-md",
-        table.shape === 'circle' && "w-16 h-16 rounded-full",
-        isOccupied ? "bg-red-400" : "bg-green-400",
-        isEditMode && "ring-2 ring-offset-2 ring-primary"
-      )}
-    >
-        <div className="text-center">
-            <p className="text-lg">{table.tableNumber}</p>
-            {isOccupied && <p className="text-xs font-normal">£{order.total.toFixed(2)}</p>}
+    <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
+      <DialogTrigger asChild>
+        <div
+          ref={drag}
+          style={tableStyle}
+          className={cn(
+            "flex flex-col items-center justify-center font-bold text-card-foreground select-none transition-colors",
+            table.shape === 'square' && "w-16 h-16 rounded-md",
+            table.shape === 'rectangle' && "w-24 h-16 rounded-md",
+            table.shape === 'circle' && "w-16 h-16 rounded-full",
+            isOccupied ? "bg-red-400" : "bg-green-400",
+            isEditMode && "ring-2 ring-offset-2 ring-primary cursor-pointer hover:ring-4"
+          )}
+          onClick={() => isEditMode && setEditDialogOpen(true)}
+        >
+            <div className="text-center">
+                <p className="text-lg">{table.tableNumber}</p>
+                {isOccupied && <p className="text-xs font-normal">£{order.total.toFixed(2)}</p>}
+            </div>
         </div>
-    </div>
+      </DialogTrigger>
+      {isEditMode && (
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Edit Table {table.tableNumber}</DialogTitle>
+                <DialogDescription>
+                    Modify the details for this table.
+                </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="table-number" className="text-right">Table Number</Label>
+                    <Input id="table-number" value={editableTable.tableNumber} onChange={(e) => setEditableTable({...editableTable, tableNumber: parseInt(e.target.value) || 0})} className="col-span-3" type="number" />
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="shape" className="text-right">Shape</Label>
+                    <Select value={editableTable.shape} onValueChange={(v) => setEditableTable({...editableTable, shape: v as any})}>
+                        <SelectTrigger className="col-span-3">
+                            <SelectValue placeholder="Select a shape" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="square">Square</SelectItem>
+                            <SelectItem value="rectangle">Rectangle</SelectItem>
+                            <SelectItem value="circle">Circle</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+            </div>
+            <DialogFooter className="justify-between">
+                <Button variant="destructive" onClick={handleDelete}><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
+                <div>
+                  <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
+                  <Button onClick={handleUpdate}>Save Changes</Button>
+                </div>
+            </DialogFooter>
+        </DialogContent>
+      )}
+    </Dialog>
   );
 };
 
@@ -115,6 +177,7 @@ interface SeatingMapViewProps {
 
 export default function SeatingMapView({ orders, tables: initialTables, isEditMode, onLayoutChange }: SeatingMapViewProps) {
   const [tables, setTables] = useState<Table[]>(initialTables);
+  const { toast } = useToast();
 
   useEffect(() => {
     setTables(initialTables);
@@ -127,13 +190,39 @@ export default function SeatingMapView({ orders, tables: initialTables, isEditMo
   };
   
   const handleSaveChanges = async () => {
-    const result = await updateTableLayout(tables);
+    const tablesToUpdate = tables.map(({id, x, y}) => ({id, x, y}));
+    const result = await updateTableLayout(tablesToUpdate);
     if(result.success) {
         onLayoutChange();
+        toast({ title: "Layout Saved!", description: "The new table positions have been saved." });
     } else {
         console.error("Failed to save layout:", result.error);
+        toast({ title: "Error", description: "Failed to save the table layout.", variant: "destructive" });
     }
   }
+
+  const handleUpdateTable = async (updatedTable: Table) => {
+    const result = await updateTable(updatedTable);
+    if (result.success) {
+        onLayoutChange();
+        toast({ title: "Table Updated!", description: `Table ${updatedTable.tableNumber} has been updated.`});
+    } else {
+        console.error("Failed to update table:", result.error);
+        toast({ title: "Error", description: "Failed to update table.", variant: "destructive" });
+    }
+  }
+  
+  const handleDeleteTable = async (id: string) => {
+    const result = await deleteTable(id);
+    if (result.success) {
+        onLayoutChange();
+        toast({ title: "Table Deleted!", description: "The table has been removed from the layout." });
+    } else {
+        console.error("Failed to delete table:", result.error);
+        toast({ title: "Error", description: "Failed to delete table.", variant: "destructive" });
+    }
+  }
+
 
   const findOrderForTable = (tableNumber: number) => {
     return orders.find(o => o.tableNumber === tableNumber);
@@ -151,6 +240,8 @@ export default function SeatingMapView({ orders, tables: initialTables, isEditMo
                         order={findOrderForTable(table.tableNumber)}
                         isEditMode={isEditMode}
                         onMove={handleMoveTable}
+                        onUpdate={handleUpdateTable}
+                        onDelete={handleDeleteTable}
                     />
                 ))}
             </SeatingMapDropArea>

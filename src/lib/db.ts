@@ -158,8 +158,8 @@ export async function addOrder(order: Order) {
     }
     
     const orderInsertQuery = `
-      INSERT INTO orders (restaurantid, status, total, specialinstructions, method, address, customerid, payment)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      INSERT INTO orders (restaurantid, status, total, specialinstructions, method, address, customerid, payment, table_number)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
       RETURNING id, createdat, display_order_number, payment;
     `;
     const orderValues = [
@@ -171,6 +171,7 @@ export async function addOrder(order: Order) {
       order.orderType === 'Delivery' ? order.address : null,
       customerId,
       order.paymentMethod,
+      order.tableNumber,
     ];
     const orderResult = await client.query(orderInsertQuery, orderValues);
     const newOrderId = orderResult.rows[0].id;
@@ -231,19 +232,49 @@ export async function getTables(): Promise<Table[]> {
     }));
 }
 
-export async function updateTableLayout(tables: Table[]) {
+export async function addTable(table: Omit<Table, 'id' | 'x' | 'y'>): Promise<Table> {
+    const pool = getPool();
+    const query = `
+        INSERT INTO tables (table_number, shape, x, y, restaurantid)
+        VALUES ($1, $2, 0, 0, '8ec973d5-3f7a-43c1-82a6-a7b22241b61a')
+        RETURNING id, table_number, x, y, shape;
+    `;
+    const res = await pool.query(query, [table.tableNumber, table.shape]);
+    return {
+        id: String(res.rows[0].id),
+        tableNumber: res.rows[0].table_number,
+        x: res.rows[0].x,
+        y: res.rows[0].y,
+        shape: res.rows[0].shape,
+    };
+}
+
+export async function deleteTable(id: string) {
+    const pool = getPool();
+    await pool.query('DELETE FROM tables WHERE id = $1', [id]);
+}
+
+
+export async function updateSingleTable(table: Table) {
+    const pool = getPool();
+    const query = `
+        UPDATE tables 
+        SET table_number = $1, shape = $2, x = $3, y = $4
+        WHERE id = $5;
+    `;
+    await pool.query(query, [table.tableNumber, table.shape, table.x, table.y, table.id]);
+}
+
+export async function updateTableLayout(tables: Pick<Table, 'id' | 'x' | 'y'>[]) {
     const pool = getPool();
     const client = await pool.connect();
     try {
         await client.query('BEGIN');
         for (const table of tables) {
             const query = `
-                INSERT INTO tables (id, table_number, x, y, shape)
-                VALUES ($1, $2, $3, $4, $5)
-                ON CONFLICT (id) DO UPDATE
-                SET x = $3, y = $4;
+                UPDATE tables SET x = $1, y = $2 WHERE id = $3;
             `;
-            await client.query(query, [table.id, table.tableNumber, table.x, table.y, table.shape]);
+            await client.query(query, [table.x, table.y, table.id]);
         }
         await client.query('COMMIT');
     } catch (e) {

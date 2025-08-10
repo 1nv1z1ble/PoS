@@ -3,7 +3,7 @@
 'use server';
 
 import type { Order, OrderStatus, PaymentMethod, Table } from '@/lib/types';
-import { addOrder, setOrderStatus, updatePaymentMethod, updateTableLayout as dbUpdateTableLayout } from './db';
+import { addOrder, addTable as dbAddTable, deleteTable as dbDeleteTable, updateSingleTable as dbUpdateSingleTable, setOrderStatus, updatePaymentMethod, updateTableLayout as dbUpdateTableLayout } from './db';
 
 export async function createOrder(order: Order) {
   try {
@@ -60,12 +60,42 @@ export async function updateOrderPaymentMethod(orderId: string, paymentMethod: P
   }
 }
 
-export async function updateTableLayout(tables: Table[]) {
+export async function updateTableLayout(tables: Pick<Table, 'id' | 'x' | 'y'>[]) {
     try {
         await dbUpdateTableLayout(tables);
         return { success: true };
     } catch (error: any) {
         console.error('Failed to update table layout:', error);
         return { success: false, error: error.message || 'Failed to update table layout.' };
+    }
+}
+
+export async function addTable(tableData: Omit<Table, 'id' | 'x' | 'y'>) {
+    try {
+        const newTable = await dbAddTable(tableData);
+        return { success: true, table: newTable };
+    } catch (error: any) {
+        console.error('Failed to add table:', error);
+        return { success: false, error: error.message || 'Failed to add table.' };
+    }
+}
+
+export async function deleteTable(id: string) {
+    try {
+        await dbDeleteTable(id);
+        return { success: true };
+    } catch (error: any) {
+        console.error('Failed to delete table:', error);
+        return { success: false, error: error.message || 'Failed to delete table.' };
+    }
+}
+
+export async function updateTable(table: Table) {
+    try {
+        await dbUpdateSingleTable(table);
+        return { success: true };
+    } catch (error: any) {
+        console.error('Failed to update table:', error);
+        return { success: false, error: error.message || 'Failed to update table.' };
     }
 }
