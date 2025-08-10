@@ -80,7 +80,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                       return (
                           <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-2">
                             <Button size="sm" variant="destructive" onClick={(e) => handleUpdateStatus(e, order.id, 'Cancelled')}>Cancel</Button>
-                            <Button size="icon" variant="outline" onClick={(e) => handleUpdateStatus(e, order.id, 'Ready')} disabled={order.status === 'Ready'}>
+                            <Button size="icon" className="bg-green-500 hover:bg-green-600 text-white" onClick={(e) => handleUpdateStatus(e, order.id, 'Ready')} disabled={order.status === 'Ready'}>
                               <Hourglass className="h-5 w-5" />
                             </Button>
                             <Button size="icon" variant="default" onClick={(e) => handleUpdateStatus(e, order.id, 'Completed')} disabled={order.status !== 'Ready'}>
@@ -96,7 +96,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                 return (
                   <Dialog key={order.id}>
                     <div className={cn(
-                        "flex items-center gap-2 bg-card border-none rounded-lg shadow-neumorphic-sm p-2 transition-all duration-300",
+                        "flex items-center gap-2 bg-card border rounded-lg p-2 transition-all duration-300",
                         isNewCollectionOrder && "animate-flash-red-glow"
                         )}>
                       <DialogTrigger asChild>
