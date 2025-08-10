@@ -61,13 +61,9 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
     const tableData = {
       tableNumber: parseInt(addTableForm.tableNumber, 10),
       shape: addTableForm.shape,
-      seats: parseInt(addTableForm.seats, 10),
     };
 
     if (isNaN(tableData.tableNumber) || tableData.tableNumber <= 0) {
-        return;
-    }
-     if (isNaN(tableData.seats) || tableData.seats <= 0) {
         return;
     }
     if (tables.some(t => t.tableNumber === tableData.tableNumber)) {
@@ -230,30 +226,32 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
             <DialogHeader>
               <DialogTitle>Add Items to Order</DialogTitle>
             </DialogHeader>
-             <div className="h-[60vh] flex flex-col">
-              {!selectedCategory ? (
-                <CategoryList categories={categories} onCategorySelect={setSelectedCategory} />
-              ) : (
-                <div>
-                  <Button
-                      onClick={() => setSelectedCategory(null)}
-                      variant="ghost"
-                      className="mb-4"
-                  >
-                      <ArrowLeft className="mr-2 h-4 w-4" />
-                      Back to Categories
-                  </Button>
-                  <h2 className="mb-6 font-headline text-3xl font-bold">
-                      {currentCategoryInfo?.name}
-                  </h2>
-                  <MenuList
-                      menuItems={menuItems}
-                      category={selectedCategory}
-                      searchTerm=""
-                  />
+             <ScrollArea className="h-[60vh]">
+                <div className="p-1">
+                  {!selectedCategory ? (
+                    <CategoryList categories={categories} onCategorySelect={setSelectedCategory} />
+                  ) : (
+                    <div>
+                      <Button
+                          onClick={() => setSelectedCategory(null)}
+                          variant="ghost"
+                          className="mb-4"
+                      >
+                          <ArrowLeft className="mr-2 h-4 w-4" />
+                          Back to Categories
+                      </Button>
+                      <h2 className="mb-6 font-headline text-3xl font-bold">
+                          {currentCategoryInfo?.name}
+                      </h2>
+                      <MenuList
+                          menuItems={menuItems}
+                          category={selectedCategory}
+                          searchTerm=""
+                      />
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+            </ScrollArea>
             <DialogFooter>
                 <Button variant="outline" onClick={() => setOrderDialogView('details')}>
                     <ArrowLeft className="mr-2 h-4 w-4" /> Back to Order
@@ -274,7 +272,7 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
             </DialogHeader>
             <div className="grid grid-cols-2 gap-6">
                 <div className="flex flex-col">
-                    <div className="flex justify-between items-center mb-2">
+                     <div className="flex justify-between items-center mb-2">
                       <h3 className="font-semibold">Current Items</h3>
                       <Button size="sm" onClick={() => setOrderDialogView('menu')}>
                         <Plus className="mr-2 h-4 w-4" /> Add Items
@@ -378,10 +376,6 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
                                 <Label htmlFor="table-number" className="text-right">Table Number</Label>
                                 <Input id="table-number" value={addTableForm.tableNumber} onChange={(e) => setAddTableForm({...addTableForm, tableNumber: e.target.value})} className="col-span-3" type="number" />
                             </div>
-                             <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="seats" className="text-right">Seats</Label>
-                                <Input id="seats" value={addTableForm.seats} onChange={(e) => setAddTableForm({...addTableForm, seats: e.target.value})} className="col-span-3" type="number" />
-                            </div>
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="shape" className="text-right">Shape</Label>
                                 <Select value={addTableForm.shape} onValueChange={(v) => setAddTableForm({...addTableForm, shape: v as any})}>
@@ -434,5 +428,3 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
     </div>
   );
 }
-
-    
