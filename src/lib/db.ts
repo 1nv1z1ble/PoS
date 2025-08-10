@@ -34,13 +34,42 @@ const iconMap: { [key: string]: LucideIcon } = {
 
 export async function getCategories(): Promise<CategoryFromDB[]> {
   const pool = getPool();
-  const res = await pool.query('SELECT id, name FROM category');
+  const res = await pool.query('SELECT id, name FROM category ORDER BY name');
   return res.rows.map(row => ({
     id: String(row.id),
     name: row.name,
     iconName: row.name.toLowerCase().replace(' ', '-') || 'default',
   }));
 }
+
+export async function addCategory(name: string): Promise<CategoryFromDB> {
+    const pool = getPool();
+    const res = await pool.query('INSERT INTO category (name) VALUES ($1) RETURNING id, name', [name]);
+    const row = res.rows[0];
+    return {
+        id: String(row.id),
+        name: row.name,
+        iconName: row.name.toLowerCase().replace(' ', '-') || 'default',
+    };
+}
+
+export async function updateCategory(id: string, name: string): Promise<CategoryFromDB> {
+    const pool = getPool();
+    const res = await pool.query('UPDATE category SET name = $1 WHERE id = $2 RETURNING id, name', [name, id]);
+    const row = res.rows[0];
+    return {
+        id: String(row.id),
+        name: row.name,
+        iconName: row.name.toLowerCase().replace(' ', '-') || 'default',
+    };
+}
+
+export async function deleteCategory(id: string): Promise<void> {
+    const pool = getPool();
+    // Maybe add a check for menu items associated with this category first
+    await pool.query('DELETE FROM category WHERE id = $1', [id]);
+}
+
 
 export async function getMenuItems(): Promise<MenuItem[]> {
   const pool = getPool();
@@ -50,11 +79,13 @@ export async function getMenuItems(): Promise<MenuItem[]> {
       mi.name, 
       mi.price, 
       mi.categoryid,
+      mi.stockstatus,
       img.data as image_data
     FROM 
       menuitems mi
     LEFT JOIN
       image img ON mi.imageid = img.id
+    ORDER BY mi.name
   `);
 
   return res.rows.map(row => {
@@ -70,13 +101,66 @@ export async function getMenuItems(): Promise<MenuItem[]> {
       name: row.name,
       price: parseFloat(row.price),
       category: String(row.categoryid),
-      isAvailable: true,
-      isVegetarian: false,
+      isAvailable: row.stockstatus === 'in_stock',
+      isVegetarian: false, // This needs to be stored in DB
       image: imageSrc,
       dataAiHint: row.name.toLowerCase(),
     }
   });
 }
+
+export async function addMenuItem(item: Omit<MenuItem, 'id' | 'image' | 'isAvailable' | 'isVegetarian'>): Promise<MenuItem> {
+    const pool = getPool();
+    const query = `
+        INSERT INTO menuitems (name, price, categoryid, stockstatus)
+        VALUES ($1, $2, $3, 'in_stock')
+        RETURNING id, name, price, categoryid, stockstatus;
+    `;
+    const res = await pool.query(query, [item.name, item.price, item.category]);
+    const row = res.rows[0];
+    return {
+        id: String(row.id),
+        name: row.name,
+        price: parseFloat(row.price),
+        category: String(row.categoryid),
+        isAvailable: row.stockstatus === 'in_stock',
+        isVegetarian: false,
+        image: 'https://placehold.co/300x300.png',
+    };
+}
+
+export async function updateMenuItem(item: MenuItem): Promise<MenuItem> {
+    const pool = getPool();
+    const query = `
+        UPDATE menuitems
+        SET name = $1, price = $2, categoryid = $3, stockstatus = $4
+        WHERE id = $5
+        RETURNING id, name, price, categoryid, stockstatus;
+    `;
+    const stockStatus = item.isAvailable ? 'in_stock' : 'out_of_stock';
+    const res = await pool.query(query, [item.name, item.price, item.category, stockStatus, item.id]);
+    const row = res.rows[0];
+    return {
+        ...item,
+        id: String(row.id),
+        name: row.name,
+        price: parseFloat(row.price),
+        category: String(row.categoryid),
+        isAvailable: row.stockstatus === 'in_stock',
+    };
+}
+
+export async function deleteMenuItem(id: string): Promise<void> {
+    const pool = getPool();
+    await pool.query('DELETE FROM menuitems WHERE id = $1', [id]);
+}
+
+export async function updateStockStatus(id: string, isAvailable: boolean): Promise<void> {
+    const pool = getPool();
+    const stockStatus = isAvailable ? 'in_stock' : 'out_of_stock';
+    await pool.query('UPDATE menuitems SET stockstatus = $1 WHERE id = $2', [stockStatus, id]);
+}
+
 
 export async function getOrders(): Promise<Order[]> {
   const pool = getPool();
@@ -222,32 +306,30 @@ export async function updatePaymentMethod(orderId: string, paymentMethod: Paymen
     
 export async function getTables(): Promise<Table[]> {
     const pool = getPool();
-    const res = await pool.query('SELECT id, table_number, x, y, shape, seats FROM tables ORDER BY table_number');
+    const res = await pool.query('SELECT id, table_number, x, y, shape FROM tables ORDER BY table_number');
     return res.rows.map(row => ({
         id: String(row.id),
         tableNumber: row.table_number,
         x: row.x,
         y: row.y,
-        shape: row.shape,
-        seats: row.seats,
+        shape: row.shape
     }));
 }
 
-export async function addTable(table: Omit<Table, 'id' | 'x' | 'y'>): Promise<Table> {
+export async function addTable(table: Omit<Table, 'id' | 'x' | 'y' | 'seats'>): Promise<Table> {
     const pool = getPool();
     const query = `
-        INSERT INTO tables (table_number, shape, x, y, restaurantid, seats)
-        VALUES ($1, $2, 0, 0, '8ec973d5-3f7a-43c1-82a6-a7b22241b61a', $3)
-        RETURNING id, table_number, x, y, shape, seats;
+        INSERT INTO tables (table_number, shape, x, y, restaurantid)
+        VALUES ($1, $2, 0, 0, '8ec973d5-3f7a-43c1-82a6-a7b22241b61a')
+        RETURNING id, table_number, x, y, shape;
     `;
-    const res = await pool.query(query, [table.tableNumber, table.shape, table.seats]);
+    const res = await pool.query(query, [table.tableNumber, table.shape]);
     return {
         id: String(res.rows[0].id),
         tableNumber: res.rows[0].table_number,
         x: res.rows[0].x,
         y: res.rows[0].y,
-        shape: res.rows[0].shape,
-        seats: res.rows[0].seats,
+        shape: res.rows[0].shape
     };
 }
 
@@ -261,10 +343,10 @@ export async function updateSingleTable(table: Table) {
     const pool = getPool();
     const query = `
         UPDATE tables 
-        SET table_number = $1, shape = $2, x = $3, y = $4, seats = $5
-        WHERE id = $6;
+        SET table_number = $1, shape = $2, x = $3, y = $4
+        WHERE id = $5;
     `;
-    await pool.query(query, [table.tableNumber, table.shape, table.x, table.y, table.seats, table.id]);
+    await pool.query(query, [table.tableNumber, table.shape, table.x, table.y, table.id]);
 }
 
 export async function updateTableLayout(tables: Pick<Table, 'id' | 'x' | 'y'>[]) {

@@ -9,7 +9,8 @@ import FloatingNavBar from '@/components/taste-of-chennai/FloatingNavBar';
 import MenuView from '@/components/taste-of-chennai/MenuView';
 import OrdersView from '@/components/taste-of-chennai/OrdersView';
 import TablesView from '@/components/taste-of-chennai/TablesView';
-import { getOrders, getTables } from '@/lib/db';
+import SettingsView from '@/components/taste-of-chennai/SettingsView';
+import { getCategories, getMenuItems, getOrders, getTables } from '@/lib/db';
 
 
 interface PosPageClientProps {
@@ -19,9 +20,11 @@ interface PosPageClientProps {
   initialTables: Table[];
 }
 
-export default function PosPageClient({ categories, menuItems, initialOrders, initialTables }: PosPageClientProps) {
+export default function PosPageClient({ categories: initialCategories, menuItems: initialMenuItems, initialOrders, initialTables }: PosPageClientProps) {
   const [allOrders, setAllOrders] = useState<Order[]>(initialOrders);
   const [tables, setTables] = useState<Table[]>(initialTables);
+  const [categories, setCategories] = useState<CategoryFromDB[]>(initialCategories);
+  const [menuItems, setMenuItems] = useState<MenuItem[]>(initialMenuItems);
   const { currentView } = useView();
   const [newCollectionOrderId, setNewCollectionOrderId] = useState<string | null>(null);
   const prevOrderIds = useRef(new Set(initialOrders.map(o => o.id)));
@@ -45,11 +48,18 @@ export default function PosPageClient({ categories, menuItems, initialOrders, in
 
     return () => clearInterval(interval);
   }, []);
-
-  const refreshOrdersAndTables = async () => {
-    const [freshOrders, freshTables] = await Promise.all([getOrders(), getTables()]);
+  
+  const refreshData = async () => {
+    const [freshOrders, freshTables, freshCategories, freshMenuItems] = await Promise.all([
+        getOrders(), 
+        getTables(),
+        getCategories(),
+        getMenuItems()
+    ]);
     setAllOrders(freshOrders);
     setTables(freshTables);
+    setCategories(freshCategories);
+    setMenuItems(freshMenuItems);
   };
   
   const handleOrderStatusUpdate = (orderId: string, status: Order['status'], paymentMethod?: PaymentMethod) => {
@@ -66,7 +76,7 @@ export default function PosPageClient({ categories, menuItems, initialOrders, in
       })
     );
     // After an update, refresh from DB to ensure consistency
-    refreshOrdersAndTables();
+    refreshData();
   };
 
 
@@ -78,7 +88,7 @@ export default function PosPageClient({ categories, menuItems, initialOrders, in
         return <MenuView 
           categories={categories} 
           menuItems={menuItems} 
-          onOrderPlaced={refreshOrdersAndTables}
+          onOrderPlaced={refreshData}
           dineInOrders={dineInOrders}
           />;
       case 'orders':
@@ -89,14 +99,20 @@ export default function PosPageClient({ categories, menuItems, initialOrders, in
           tables={tables} 
           categories={categories}
           menuItems={menuItems}
-          onLayoutChange={refreshOrdersAndTables} 
-          onOrderUpdate={refreshOrdersAndTables} 
+          onLayoutChange={refreshData} 
+          onOrderUpdate={refreshData} 
+        />;
+      case 'settings':
+        return <SettingsView 
+            categories={categories}
+            menuItems={menuItems}
+            onDataChange={refreshData}
         />;
       default:
         return <MenuView 
           categories={categories} 
           menuItems={menuItems} 
-          onOrderPlaced={refreshOrdersAndTables}
+          onOrderPlaced={refreshData}
           dineInOrders={dineInOrders}
           />;
     }

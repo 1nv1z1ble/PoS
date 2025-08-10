@@ -2,8 +2,24 @@
 
 'use server';
 
-import type { Order, OrderStatus, PaymentMethod, Table } from '@/lib/types';
-import { addOrder as dbAddOrder, addTable as dbAddTable, deleteTable as dbDeleteTable, updateSingleTable as dbUpdateSingleTable, setOrderStatus, updatePaymentMethod, updateTableLayout as dbUpdateTableLayout, updateOrder as dbUpdateOrder } from './db';
+import type { Order, OrderStatus, PaymentMethod, Table, MenuItem, CategoryFromDB } from '@/lib/types';
+import { 
+    addOrder as dbAddOrder, 
+    addTable as dbAddTable, 
+    deleteTable as dbDeleteTable, 
+    updateSingleTable as dbUpdateSingleTable, 
+    setOrderStatus, 
+    updatePaymentMethod, 
+    updateTableLayout as dbUpdateTableLayout, 
+    updateOrder as dbUpdateOrder,
+    addCategory as dbAddCategory,
+    updateCategory as dbUpdateCategory,
+    deleteCategory as dbDeleteCategory,
+    addMenuItem as dbAddMenuItem,
+    updateMenuItem as dbUpdateMenuItem,
+    deleteMenuItem as dbDeleteMenuItem,
+    updateStockStatus as dbUpdateStockStatus,
+} from './db';
 
 export async function createOrder(order: Order) {
   try {
@@ -70,7 +86,7 @@ export async function updateTableLayout(tables: Pick<Table, 'id' | 'x' | 'y'>[])
     }
 }
 
-export async function addTable(tableData: Omit<Table, 'id' | 'x' | 'y'>) {
+export async function addTable(tableData: Omit<Table, 'id' | 'x' | 'y' | 'seats'>) {
     try {
         const newTable = await dbAddTable(tableData);
         return { success: true, table: newTable };
@@ -107,5 +123,77 @@ export async function updateOrder(order: Order) {
     } catch (error: any) {
         console.error('Failed to update order:', error);
         return { success: false, error: error.message || 'Failed to update order.' };
+    }
+}
+
+// Category Actions
+export async function addCategory(name: string) {
+    try {
+        const newCategory = await dbAddCategory(name);
+        return { success: true, category: newCategory };
+    } catch (error: any) {
+        console.error('Failed to add category:', error);
+        return { success: false, error: error.message || 'Failed to add category.' };
+    }
+}
+
+export async function updateCategory(id: string, name: string) {
+    try {
+        const updatedCategory = await dbUpdateCategory(id, name);
+        return { success: true, category: updatedCategory };
+    } catch (error: any) {
+        console.error('Failed to update category:', error);
+        return { success: false, error: error.message || 'Failed to update category.' };
+    }
+}
+
+export async function deleteCategory(id: string) {
+    try {
+        await dbDeleteCategory(id);
+        return { success: true };
+    } catch (error: any) {
+        console.error('Failed to delete category:', error);
+        return { success: false, error: error.message || 'Failed to delete category.' };
+    }
+}
+
+// Menu Item Actions
+export async function addMenuItem(item: Omit<MenuItem, 'id' | 'image' | 'isAvailable' | 'isVegetarian'>) {
+    try {
+        const newMenuItem = await dbAddMenuItem(item);
+        return { success: true, menuItem: newMenuItem };
+    } catch (error: any) {
+        console.error('Failed to add menu item:', error);
+        return { success: false, error: error.message || 'Failed to add menu item.' };
+    }
+}
+
+export async function updateMenuItem(item: MenuItem) {
+    try {
+        const updatedMenuItem = await dbUpdateMenuItem(item);
+        return { success: true, menuItem: updatedMenuItem };
+    } catch (error: any) {
+        console.error('Failed to update menu item:', error);
+        return { success: false, error: error.message || 'Failed to update menu item.' };
+    }
+}
+
+export async function deleteMenuItem(id: string) {
+    try {
+        await dbDeleteMenuItem(id);
+        return { success: true };
+    } catch (error: any) {
+        console.error('Failed to delete menu item:', error);
+        return { success: false, error: error.message || 'Failed to delete menu item.' };
+    }
+}
+
+export async function updateStockStatus(id: string, isAvailable: boolean) {
+    try {
+        await dbUpdateStockStatus(id, isAvailable);
+        return { success: true };
+    } catch (error: any) {
+        console.error('Failed to update stock status:', error);
+        return { success: false, error: error.message || 'Failed to update stock status.' };
     }
 }

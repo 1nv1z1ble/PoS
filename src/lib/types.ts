@@ -58,7 +58,7 @@ export type Order = {
     customerPhone?: string;
 }
 
-export type View = 'menu' | 'orders' | 'tables';
+export type View = 'menu' | 'orders' | 'tables' | 'settings';
 
 export type Table = {
     id: string;
@@ -66,5 +66,4 @@ export type Table = {
     x: number;
     y: number;
     shape: 'square' | 'rectangle' | 'circle';
-    seats: number;
 }
