@@ -61,7 +61,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                 const renderActionButtons = () => {
                     if (order.orderType === 'Collection' && order.status === 'Pending') {
                         return (
-                             <div className="flex items-center gap-2 pr-2">
+                             <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-2">
                                 <Button size="icon" variant="destructive" onClick={(e) => handleUpdateStatus(e, order.id, 'Rejected')}>
                                     <X className="h-5 w-5" />
                                 </Button>
@@ -75,18 +75,22 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                     if (order.status === 'Rejected' || order.status === 'Cancelled') {
                         return null; // No actions for rejected/cancelled orders in this view
                     }
+                    
+                    if (order.status === 'Accepted' || order.orderType !== 'Collection') {
+                      return (
+                          <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-2">
+                            <Button size="sm" variant="destructive" onClick={(e) => handleUpdateStatus(e, order.id, 'Cancelled')}>Cancel</Button>
+                            <Button size="icon" variant="outline" onClick={(e) => handleUpdateStatus(e, order.id, 'Ready')} disabled={order.status === 'Ready'}>
+                              <Hourglass className="h-5 w-5" />
+                            </Button>
+                            <Button size="icon" variant="default" onClick={(e) => handleUpdateStatus(e, order.id, 'Completed')} disabled={order.status !== 'Ready'}>
+                              <CheckCircle className="h-5 w-5" />
+                            </Button>
+                        </div>
+                      )
+                    }
 
-                    return (
-                        <div className="flex items-center gap-2 pr-2">
-                          <Button size="sm" variant="destructive" onClick={(e) => handleUpdateStatus(e, order.id, 'Cancelled')}>Cancel</Button>
-                          <Button size="icon" variant="outline" onClick={(e) => handleUpdateStatus(e, order.id, 'Ready')} disabled={order.status === 'Ready'}>
-                            <Hourglass className="h-5 w-5" />
-                          </Button>
-                          <Button size="icon" variant="default" onClick={(e) => handleUpdateStatus(e, order.id, 'Completed')} disabled={order.status !== 'Ready'}>
-                            <CheckCircle className="h-5 w-5" />
-                          </Button>
-                      </div>
-                    )
+                    return null;
                 }
 
                 return (
