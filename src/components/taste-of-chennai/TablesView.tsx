@@ -18,6 +18,7 @@ import { Separator } from '../ui/separator';
 import Keypad from './Keypad';
 import StripePayment from './StripePayment';
 import { cn } from '@/lib/utils';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface AddTableForm {
   tableNumber: string;
@@ -88,10 +89,6 @@ export default function TablesView({ orders, tables, onLayoutChange, onOrderUpda
         onLayoutChange();
         setAddDialogOpen(false);
         setAddTableForm({ tableNumber: '', shape: 'square', seats: '2' });
-        toast({
-            title: "Table Added!",
-            description: `Table ${tableData.tableNumber} has been added to the layout.`,
-        });
     } else {
         console.error("Failed to add table", result.error);
         toast({
@@ -136,10 +133,6 @@ export default function TablesView({ orders, tables, onLayoutChange, onOrderUpda
       const result = await updateOrder(updatedOrderData);
       if(result.success) {
           onOrderUpdate();
-          toast({
-              title: "Order Updated",
-              description: `Order for table ${selectedOrder.tableNumber} has been updated.`,
-          });
           handleOrderDialogClose();
       } else {
           toast({
@@ -155,10 +148,6 @@ export default function TablesView({ orders, tables, onLayoutChange, onOrderUpda
         const result = await updateOrderStatus(selectedOrder.id, 'Completed');
         if (result.success) {
             onOrderUpdate();
-            toast({
-                title: 'Order Completed',
-                description: `Order for table ${selectedOrder.tableNumber} has been marked as complete.`,
-            });
             handleOrderDialogClose();
         } else {
             toast({
@@ -174,10 +163,6 @@ export default function TablesView({ orders, tables, onLayoutChange, onOrderUpda
         const result = await updateOrderPaymentMethod(selectedOrder.id, paymentMethod);
         if (result.success) {
             onOrderUpdate();
-            toast({
-                title: 'Payment Updated',
-                description: `Order for table ${selectedOrder.tableNumber} marked as paid.`,
-            });
             setPaymentStep('none');
              if(selectedOrder) {
                 setSelectedOrder({...selectedOrder, paymentMethod: paymentMethod});
@@ -424,3 +409,5 @@ export default function TablesView({ orders, tables, onLayoutChange, onOrderUpda
     </div>
   );
 }
+
+    
