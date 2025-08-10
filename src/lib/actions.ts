@@ -6,14 +6,16 @@ import { addOrder, setOrderStatus } from './db';
 
 export async function createOrder(order: Order) {
   try {
-    let dbOrderType = order.orderType.toLowerCase().replace('-', '_');
-    if (dbOrderType === 'collection') {
-        dbOrderType = 'takeaway';
+    let dbOrderType = order.orderType;
+    if (dbOrderType === 'Collection') {
+        dbOrderType = 'takeaway' as any;
+    } else {
+        dbOrderType = dbOrderType.toLowerCase().replace('-', '_') as any;
     }
 
     const orderToSave: Order = {
       ...order,
-      orderType: dbOrderType as any,
+      orderType: dbOrderType,
       status: order.status.toLowerCase() as any,
     };
     
@@ -44,5 +46,3 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
     return { success: false, error: error.message || 'Failed to update order status.' };
   }
 }
-
-    

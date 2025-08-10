@@ -4,19 +4,14 @@ import React from 'react';
 import type { Order, OrderStatus } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Utensils, ShoppingBag, Truck, Check, X, Hourglass, CheckCircle } from 'lucide-react';
+import { Utensils, ShoppingBag, Truck, Check, X, Hourglass, CheckCircle, User, Phone, Home } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { updateOrderStatus } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import CompletedOrdersView from './CompletedOrdersView';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion"
+import { Separator } from '../ui/separator';
 
 interface OrdersViewProps {
   orders: Order[];
@@ -82,7 +77,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                         return null; // No actions for rejected/cancelled orders in this view
                     }
                     
-                    if (order.status === 'Accepted' || order.orderType !== 'Collection') {
+                    if (order.status === 'Accepted' || (order.orderType !== 'Collection' && order.status === 'Pending')) {
                       return (
                           <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-2">
                             <Button size="sm" variant="destructive" onClick={(e) => handleUpdateStatus(e, order.id, 'Cancelled')}>Cancel</Button>
@@ -124,16 +119,29 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                         <DialogHeader>
                           <DialogTitle>Order #{order.displayOrderNumber}</DialogTitle>
                         </DialogHeader>
-                        <div className="border-t pt-4">
-                            <ul className="text-sm space-y-1">
-                            {order.items.map(item => (
-                                <li key={item.id} className="flex justify-between">
-                                <span>{item.quantity}x {item.name}</span>
-                                <span>£{(item.price * item.quantity).toFixed(2)}</span>
-                                </li>
-                            ))}
-                            </ul>
-                            <p className="text-right font-bold mt-2 text-base border-t pt-2">Total: £{order.total.toFixed(2)}</p>
+                        <div className="border-t pt-4 space-y-4">
+                            {order.orderType === 'Delivery' && order.address && (
+                                <div>
+                                    <h4 className="font-semibold mb-2">Delivery Address</h4>
+                                    <div className="text-sm space-y-1 text-muted-foreground">
+                                        <p className="flex items-center gap-2"><Home className="h-4 w-4" /> {order.address}</p>
+                                    </div>
+                                    <Separator className="my-4" />
+                                </div>
+                            )}
+
+                            <div>
+                               <h4 className="font-semibold mb-2">Order Items</h4>
+                                <ul className="text-sm space-y-1">
+                                {order.items.map(item => (
+                                    <li key={item.id} className="flex justify-between">
+                                    <span>{item.quantity}x {item.name}</span>
+                                    <span>£{(item.price * item.quantity).toFixed(2)}</span>
+                                    </li>
+                                ))}
+                                </ul>
+                                <p className="text-right font-bold mt-2 text-base border-t pt-2">Total: £{order.total.toFixed(2)}</p>
+                            </div>
                        </div>
                     </DialogContent>
                   </Dialog>
@@ -169,5 +177,3 @@ export default function OrdersView({ orders, onStatusUpdate, newOrderId }: Order
     </div>
   );
 }
-
-    

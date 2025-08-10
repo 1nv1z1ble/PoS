@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { Pool } from 'pg';
@@ -87,6 +88,7 @@ export async function getOrders(): Promise<Order[]> {
           o.total,
           o.method AS order_type,
           o.createdat,
+          o.address,
           json_agg(json_build_object(
               'id', mi.id,
               'name', mi.name,
@@ -104,7 +106,7 @@ export async function getOrders(): Promise<Order[]> {
 
   return rows.map(row => {
     const orderTypeString = (row.order_type || 'dine_in');
-    const orderType = orderTypeString.replace('_', '-').split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('-') as Order['orderType'];
+    const orderType = orderTypeString.replace(/_/g, '-').split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('-') as Order['orderType'];
     const status = (row.status.charAt(0).toUpperCase() + row.status.slice(1)) as OrderStatus;
 
     return {
@@ -116,6 +118,7 @@ export async function getOrders(): Promise<Order[]> {
       status: status,
       orderType: orderType,
       createdAt: new Date(row.createdat),
+      address: row.address,
     };
   });
 }
@@ -126,7 +129,7 @@ export async function addOrder(order: Order) {
 
   try {
     await client.query('BEGIN');
-
+    
     // Insert into orders table
     const orderInsertQuery = `
       INSERT INTO orders (restaurantid, status, total, specialinstructions, method, address)
@@ -139,7 +142,7 @@ export async function addOrder(order: Order) {
       order.total,
       order.comment,
       order.orderType,
-      order.orderType === 'Delivery' ? order.address : null
+      order.orderType === 'Delivery' ? order.address : null,
     ];
     const orderResult = await client.query(orderInsertQuery, orderValues);
     const newOrderId = orderResult.rows[0].id;
@@ -180,5 +183,3 @@ export async function setOrderStatus(orderId: string, status: 'pending' | 'compl
     const query = `UPDATE orders SET status = $1 WHERE id = $2`;
     await pool.query(query, [status, orderId]);
 }
-
-    

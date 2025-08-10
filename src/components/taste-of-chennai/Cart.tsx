@@ -229,7 +229,7 @@ export default function Cart({ onOrderPlaced }: CartProps) {
             return (
                 <>
                     <DialogHeader>
-                        <DialogTitle>Delivery Address</DialogTitle>
+                        <DialogTitle>Delivery Details</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-4 py-4">
                          <div className="space-y-2">
@@ -533,5 +533,3 @@ function CartItemRow({ item }: { item: CartItem }) {
     </li>
   )
 }
-
-    

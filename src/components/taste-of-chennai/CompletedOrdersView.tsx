@@ -5,7 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { CheckCircle, Ban } from 'lucide-react';
+import { CheckCircle, Ban, User, Phone, Home } from 'lucide-react';
+import { Separator } from '../ui/separator';
 
 interface CompletedOrdersViewProps {
   orders: Order[];
@@ -42,21 +43,33 @@ export default function CompletedOrdersView({ orders }: CompletedOrdersViewProps
                         </div>
                     </div>
                   </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Order #{order.displayOrderNumber}</DialogTitle>
-                    </DialogHeader>
-                    <div className="border-t pt-4">
-                        <ul className="text-sm">
-                        {order.items.map(item => (
-                            <li key={item.id} className="flex justify-between">
-                            <span>{item.quantity}x {item.name}</span>
-                            <span>£{(item.price * item.quantity).toFixed(2)}</span>
-                            </li>
-                        ))}
-                        </ul>
-                        <p className="text-right font-bold mt-2 text-base">Total: £{order.total.toFixed(2)}</p>
-                    </div>
+                   <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>Order #{order.displayOrderNumber}</DialogTitle>
+                        </DialogHeader>
+                        <div className="border-t pt-4 space-y-4">
+                             {order.orderType === 'Delivery' && order.address && (
+                                <div>
+                                    <h4 className="font-semibold mb-2">Delivery Address</h4>
+                                    <div className="text-sm space-y-1 text-muted-foreground">
+                                        <p className="flex items-center gap-2"><Home className="h-4 w-4" /> {order.address}</p>
+                                    </div>
+                                    <Separator className="my-4" />
+                                </div>
+                            )}
+                            <div>
+                                <h4 className="font-semibold mb-2">Order Items</h4>
+                                <ul className="text-sm">
+                                {order.items.map(item => (
+                                    <li key={item.id} className="flex justify-between">
+                                    <span>{item.quantity}x {item.name}</span>
+                                    <span>£{(item.price * item.quantity).toFixed(2)}</span>
+                                    </li>
+                                ))}
+                                </ul>
+                                <p className="text-right font-bold mt-2 text-base">Total: £{order.total.toFixed(2)}</p>
+                            </div>
+                        </div>
                   </DialogContent>
                 </Dialog>
               ))}
@@ -66,5 +79,3 @@ export default function CompletedOrdersView({ orders }: CompletedOrdersViewProps
     </ScrollArea>
   );
 }
-
-    
