@@ -1,6 +1,7 @@
 import React from 'react';
 import type { CategoryFromDB } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { Card } from '@/components/ui/card';
 
 interface CategoryListProps {
   categories: CategoryFromDB[];
@@ -18,8 +19,8 @@ export default function CategoryList({ categories, onCategorySelect }: CategoryL
               key={category.id}
               onClick={() => onCategorySelect(category.id)}
               className={cn(
-                "group flex h-20 items-center justify-center rounded-lg bg-card p-4 text-center font-bold text-card-foreground shadow-neumorphic transition-all duration-200 ease-in-out",
-                "hover:shadow-neumorphic-inset active:shadow-neumorphic-inset focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                "group flex h-20 items-center justify-center rounded-lg bg-card p-4 text-center font-bold text-card-foreground transition-all duration-200 ease-in-out border",
+                "hover:bg-accent hover:text-accent-foreground active:bg-accent/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               )}
             >
               <span className="text-base">{category.name}</span>
