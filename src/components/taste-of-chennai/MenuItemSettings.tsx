@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
-import { Plus, Trash2, Pencil } from 'lucide-react';
+import { Plus, Trash2, Pencil, Search } from 'lucide-react';
 import { addMenuItem, updateMenuItem, deleteMenuItem, updateStockStatus } from '@/lib/actions';
 
 interface MenuItemSettingsProps {
@@ -24,6 +24,7 @@ type MenuItemForm = Omit<MenuItem, 'id' | 'image' | 'isVegetarian' | 'dataAiHint
 export default function MenuItemSettings({ menuItems, categories, onDataChange }: MenuItemSettingsProps) {
     const [isFormOpen, setFormOpen] = useState(false);
     const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
+    const [searchTerm, setSearchTerm] = useState('');
     const [formData, setFormData] = useState<MenuItemForm>({
         name: '',
         price: 0,
@@ -70,10 +71,22 @@ export default function MenuItemSettings({ menuItems, categories, onDataChange }
         onDataChange();
     };
 
+    const filteredMenuItems = menuItems.filter(item =>
+        item.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
 
     return (
         <div className="h-full flex flex-col">
-            <div className="flex justify-end mb-4">
+            <div className="flex justify-between items-center mb-4">
+                <div className="relative w-full max-w-sm">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                    <Input
+                        placeholder="Search menu items..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="pl-10"
+                    />
+                </div>
                 <Dialog open={isFormOpen} onOpenChange={setFormOpen}>
                     <DialogTrigger asChild>
                         <Button onClick={() => handleOpenForm(null)}><Plus className="mr-2 h-4 w-4" /> Add Menu Item</Button>
@@ -122,7 +135,7 @@ export default function MenuItemSettings({ menuItems, categories, onDataChange }
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {menuItems.map(item => (
+                        {filteredMenuItems.map(item => (
                             <TableRow key={item.id}>
                                 <TableCell className="font-medium">{item.name}</TableCell>
                                 <TableCell>£{item.price.toFixed(2)}</TableCell>
