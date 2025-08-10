@@ -12,7 +12,7 @@ import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, Dialog
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
-import { Trash2, Armchair } from 'lucide-react';
+import { Trash2, User } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 const ItemTypes = {
@@ -44,15 +44,18 @@ const DraggableTable: React.FC<DraggableTableProps> = ({ table, order, isEditMod
 
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [editableTable, setEditableTable] = useState<Table>(table);
+  const { toast } = useToast();
 
   const handleUpdate = async () => {
     onUpdate(editableTable);
     setEditDialogOpen(false);
+    toast({ title: "Table Updated", description: `Table ${editableTable.tableNumber} has been saved.` });
   }
 
   const handleDelete = () => {
     onDelete(table.id);
     setEditDialogOpen(false);
+    toast({ title: "Table Deleted", description: `Table ${table.tableNumber} has been removed.` });
   }
 
   const tableStyle: React.CSSProperties = {
@@ -205,7 +208,6 @@ export default function SeatingMapView({ orders, tables: initialTables, isEditMo
     const result = await updateTable(updatedTable);
     if (result.success) {
         onLayoutChange();
-        toast({ title: "Table Updated!", description: `Table ${updatedTable.tableNumber} has been updated.`});
     } else {
         console.error("Failed to update table:", result.error);
         toast({ title: "Error", description: "Failed to update table.", variant: "destructive" });
@@ -216,7 +218,6 @@ export default function SeatingMapView({ orders, tables: initialTables, isEditMo
     const result = await deleteTable(id);
     if (result.success) {
         onLayoutChange();
-        toast({ title: "Table Deleted!", description: "The table has been removed from the layout." });
     } else {
         console.error("Failed to delete table:", result.error);
         toast({ title: "Error", description: "Failed to delete table.", variant: "destructive" });

@@ -11,6 +11,7 @@ import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, Dialog
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Input } from '../ui/input';
 import { addTable } from '@/lib/actions';
+import { useToast } from '@/hooks/use-toast';
 
 interface AddTableForm {
   tableNumber: string;
@@ -30,6 +31,7 @@ export default function TablesView({ orders, tables, onLayoutChange }: TablesVie
     tableNumber: '',
     shape: 'square',
   });
+  const { toast } = useToast();
 
   const handleAddTable = async () => {
     const tableData = {
@@ -37,9 +39,20 @@ export default function TablesView({ orders, tables, onLayoutChange }: TablesVie
       shape: addTableForm.shape,
     };
 
-    if (isNaN(tableData.tableNumber)) {
-        // TODO: show error to user
-        console.error("Invalid number for table");
+    if (isNaN(tableData.tableNumber) || tableData.tableNumber <= 0) {
+        toast({
+            title: "Invalid Table Number",
+            description: "Please enter a valid, positive number for the table.",
+            variant: "destructive",
+        });
+        return;
+    }
+    if (tables.some(t => t.tableNumber === tableData.tableNumber)) {
+        toast({
+            title: "Duplicate Table Number",
+            description: `A table with number ${tableData.tableNumber} already exists.`,
+            variant: "destructive",
+        });
         return;
     }
 
@@ -48,8 +61,17 @@ export default function TablesView({ orders, tables, onLayoutChange }: TablesVie
         onLayoutChange();
         setAddDialogOpen(false);
         setAddTableForm({ tableNumber: '', shape: 'square' });
+        toast({
+            title: "Table Added!",
+            description: `Table ${tableData.tableNumber} has been added to the layout.`,
+        });
     } else {
         console.error("Failed to add table", result.error);
+        toast({
+            title: "Error Adding Table",
+            description: result.error || "An unexpected error occurred.",
+            variant: "destructive",
+        });
     }
   }
 
