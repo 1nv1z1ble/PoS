@@ -50,6 +50,8 @@ export default function Cart({ onOrderPlaced }: CartProps) {
   
   const [address, setAddress] = useState('');
   const [postcode, setPostcode] = useState('');
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
 
   const debouncedAddress = useDebounce(address, 500);
   const debouncedPostcode = useDebounce(postcode, 500);
@@ -85,6 +87,8 @@ export default function Cart({ onOrderPlaced }: CartProps) {
         paymentMethod: paymentMethod,
         address: selectedOrderType === 'Delivery' ? `${address}, ${postcode}` : undefined,
         deliveryFee: deliveryFee,
+        customerName: selectedOrderType === 'Delivery' ? customerName : undefined,
+        customerPhone: selectedOrderType === 'Delivery' ? customerPhone : undefined,
     };
 
     const result = await createOrder(newOrder);
@@ -166,6 +170,8 @@ export default function Cart({ onOrderPlaced }: CartProps) {
         setCashGivenString('');
         setAddress('');
         setPostcode('');
+        setCustomerName('');
+        setCustomerPhone('');
         setAddressStatus('idle');
         setValidationResult(null);
         dispatch({type: 'SET_DELIVERY_FEE', payload: 0});
@@ -232,6 +238,26 @@ export default function Cart({ onOrderPlaced }: CartProps) {
                         <DialogTitle>Delivery Details</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-4 py-4">
+                         <div className="grid grid-cols-2 gap-4">
+                             <div className="space-y-2">
+                                <Label htmlFor="name">Name</Label>
+                                <Input 
+                                    id="name"
+                                    value={customerName}
+                                    onChange={(e) => setCustomerName(e.target.value)}
+                                    placeholder="e.g., John Doe"
+                                />
+                             </div>
+                             <div className="space-y-2">
+                                <Label htmlFor="phone">Phone</Label>
+                                <Input 
+                                    id="phone"
+                                    value={customerPhone}
+                                    onChange={(e) => setCustomerPhone(e.target.value)}
+                                    placeholder="e.g., 07123456789"
+                                />
+                             </div>
+                         </div>
                          <div className="space-y-2">
                             <Label htmlFor="street">Street Address</Label>
                             <Input 
@@ -533,3 +559,5 @@ function CartItemRow({ item }: { item: CartItem }) {
     </li>
   )
 }
+
+    

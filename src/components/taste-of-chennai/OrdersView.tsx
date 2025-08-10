@@ -120,11 +120,13 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                           <DialogTitle>Order #{order.displayOrderNumber}</DialogTitle>
                         </DialogHeader>
                         <div className="border-t pt-4 space-y-4">
-                            {order.orderType === 'Delivery' && order.address && (
+                            {(order.customerName || order.customerPhone || order.address) && (
                                 <div>
-                                    <h4 className="font-semibold mb-2">Delivery Address</h4>
+                                    <h4 className="font-semibold mb-2">Customer Details</h4>
                                     <div className="text-sm space-y-1 text-muted-foreground">
-                                        <p className="flex items-center gap-2"><Home className="h-4 w-4" /> {order.address}</p>
+                                        {order.customerName && <p className="flex items-center gap-2"><User className="h-4 w-4" /> {order.customerName}</p>}
+                                        {order.customerPhone && <p className="flex items-center gap-2"><Phone className="h-4 w-4" /> {order.customerPhone}</p>}
+                                        {order.orderType === 'Delivery' && order.address && <p className="flex items-center gap-2"><Home className="h-4 w-4" /> {order.address}</p>}
                                     </div>
                                     <Separator className="my-4" />
                                 </div>
@@ -177,3 +179,5 @@ export default function OrdersView({ orders, onStatusUpdate, newOrderId }: Order
     </div>
   );
 }
+
+    

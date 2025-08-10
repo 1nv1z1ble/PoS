@@ -89,6 +89,8 @@ export async function getOrders(): Promise<Order[]> {
           o.method AS order_type,
           o.createdat,
           o.address,
+          c.name AS customer_name,
+          c.phone AS customer_phone,
           json_agg(json_build_object(
               'id', mi.id,
               'name', mi.name,
@@ -99,7 +101,8 @@ export async function getOrders(): Promise<Order[]> {
       FROM orders o
       JOIN orderitems oi ON o.id = oi.orderid
       JOIN menuitems mi ON oi.menuitemid = mi.id
-      GROUP BY o.id
+      LEFT JOIN customer c ON o.customerid = c.id
+      GROUP BY o.id, c.id
       ORDER BY o.createdat DESC;
   `;
   const { rows } = await pool.query(query);
@@ -119,6 +122,8 @@ export async function getOrders(): Promise<Order[]> {
       orderType: orderType,
       createdAt: new Date(row.createdat),
       address: row.address,
+      customerName: row.customer_name,
+      customerPhone: row.customer_phone,
     };
   });
 }
@@ -130,10 +135,26 @@ export async function addOrder(order: Order) {
   try {
     await client.query('BEGIN');
     
+    let customerId = null;
+    if (order.orderType === 'Delivery' && order.customerPhone) {
+        // Check if customer exists
+        const customerRes = await client.query('SELECT id FROM customer WHERE phone = $1', [order.customerPhone]);
+        if (customerRes.rows.length > 0) {
+            customerId = customerRes.rows[0].id;
+        } else {
+            // Create new customer
+            const newCustomerRes = await client.query(
+                'INSERT INTO customer (name, phone) VALUES ($1, $2) RETURNING id',
+                [order.customerName, order.customerPhone]
+            );
+            customerId = newCustomerRes.rows[0].id;
+        }
+    }
+    
     // Insert into orders table
     const orderInsertQuery = `
-      INSERT INTO orders (restaurantid, status, total, specialinstructions, method, address)
-      VALUES ($1, $2, $3, $4, $5, $6)
+      INSERT INTO orders (restaurantid, status, total, specialinstructions, method, address, customerid)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
       RETURNING id, createdat, display_order_number;
     `;
     const orderValues = [
@@ -143,6 +164,7 @@ export async function addOrder(order: Order) {
       order.comment,
       order.orderType,
       order.orderType === 'Delivery' ? order.address : null,
+      customerId,
     ];
     const orderResult = await client.query(orderInsertQuery, orderValues);
     const newOrderId = orderResult.rows[0].id;
@@ -183,3 +205,5 @@ export async function setOrderStatus(orderId: string, status: 'pending' | 'compl
     const query = `UPDATE orders SET status = $1 WHERE id = $2`;
     await pool.query(query, [status, orderId]);
 }
+
+    

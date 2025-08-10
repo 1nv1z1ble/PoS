@@ -54,6 +54,8 @@ export type Order = {
     paymentMethod?: PaymentMethod;
     address?: string;
     deliveryFee?: number;
+    customerName?: string;
+    customerPhone?: string;
 }
 
 export type View = 'menu' | 'orders' | 'tables';
