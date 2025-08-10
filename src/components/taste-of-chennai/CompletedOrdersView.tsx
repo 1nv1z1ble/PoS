@@ -37,7 +37,7 @@ export default function CompletedOrdersView({ orders }: CompletedOrdersViewProps
                                     order.status === 'Cancelled' && 'line-through'
                                 )}>Order #{order.displayOrderNumber}</p>
                                 <p className="text-sm text-muted-foreground">
-                                {order.orderType} - {order.createdAt.toLocaleTimeString()}
+                                {order.orderType} - {new Date(order.createdAt).toLocaleTimeString()}
                                 </p>
                             </div>
                         </div>
@@ -81,5 +81,3 @@ export default function CompletedOrdersView({ orders }: CompletedOrdersViewProps
     </ScrollArea>
   );
 }
-
-    
