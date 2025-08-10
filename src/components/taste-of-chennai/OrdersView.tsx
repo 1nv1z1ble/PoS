@@ -77,7 +77,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                         return null; // No actions for rejected/cancelled orders in this view
                     }
                     
-                    if (order.status === 'Accepted' || (order.orderType !== 'Collection' && order.status === 'Pending')) {
+                    if (order.status === 'Accepted' || order.status === 'Ready' || (order.orderType !== 'Collection' && order.status === 'Pending')) {
                       return (
                           <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-2">
                             <Button size="sm" variant="destructive" onClick={(e) => handleUpdateStatus(e, order.id, 'Cancelled')}>Cancel</Button>
@@ -179,5 +179,3 @@ export default function OrdersView({ orders, onStatusUpdate, newOrderId }: Order
     </div>
   );
 }
-
-    
