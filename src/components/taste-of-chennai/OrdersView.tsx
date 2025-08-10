@@ -110,7 +110,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                             <div className="flex items-center gap-4 w-full">
                                 <Icon className="h-8 w-8 text-muted-foreground" />
                                 <div className="flex-1 text-left">
-                                <p className="font-bold text-lg">Order #{order.id.slice(-6)}</p>
+                                <p className="font-bold text-lg">Order #{order.displayOrderNumber}</p>
                                 <p className="text-sm text-muted-foreground">
                                     {order.orderType} - {new Date(order.createdAt).toLocaleTimeString()} - <span className="font-bold">{order.status}</span>
                                 </p>
@@ -122,7 +122,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                     </div>
                     <DialogContent>
                         <DialogHeader>
-                          <DialogTitle>Order #{order.id.slice(-6)}</DialogTitle>
+                          <DialogTitle>Order #{order.displayOrderNumber}</DialogTitle>
                         </DialogHeader>
                         <div className="border-t pt-4">
                             <ul className="text-sm space-y-1">
@@ -169,3 +169,5 @@ export default function OrdersView({ orders, onStatusUpdate, newOrderId }: Order
     </div>
   );
 }
+
+    

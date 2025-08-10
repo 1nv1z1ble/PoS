@@ -34,7 +34,7 @@ export default function CompletedOrdersView({ orders }: CompletedOrdersViewProps
                                 <p className={cn(
                                     "font-bold text-lg",
                                     order.status === 'Cancelled' && 'line-through'
-                                )}>Order #{order.id.slice(-6)}</p>
+                                )}>Order #{order.displayOrderNumber}</p>
                                 <p className="text-sm text-muted-foreground">
                                 {order.orderType} - {order.createdAt.toLocaleTimeString()}
                                 </p>
@@ -44,7 +44,7 @@ export default function CompletedOrdersView({ orders }: CompletedOrdersViewProps
                   </DialogTrigger>
                   <DialogContent>
                     <DialogHeader>
-                      <DialogTitle>Order #{order.id.slice(-6)}</DialogTitle>
+                      <DialogTitle>Order #{order.displayOrderNumber}</DialogTitle>
                     </DialogHeader>
                     <div className="border-t pt-4">
                         <ul className="text-sm">
@@ -66,3 +66,5 @@ export default function CompletedOrdersView({ orders }: CompletedOrdersViewProps
     </ScrollArea>
   );
 }
+
+    

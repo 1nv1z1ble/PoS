@@ -73,6 +73,7 @@ export default function Cart({ onOrderPlaced }: CartProps) {
     
     const newOrder: Order = {
         id: `order-${Date.now()}`,
+        displayOrderNumber: 0, // temp value
         items: items,
         subtotal: subtotal,
         total: total,
@@ -94,7 +95,7 @@ export default function Cart({ onOrderPlaced }: CartProps) {
         resetCheckout();
         toast({
             title: 'Order Saved',
-            description: `Order #${result.order.id.slice(-6)} has been saved successfully.`,
+            description: `Order #${result.order.displayOrderNumber} has been saved successfully.`,
             variant: 'default',
         });
     } else {
@@ -532,3 +533,5 @@ function CartItemRow({ item }: { item: CartItem }) {
     </li>
   )
 }
+
+    

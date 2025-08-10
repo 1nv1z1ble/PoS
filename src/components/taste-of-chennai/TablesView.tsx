@@ -12,3 +12,5 @@ export default function TablesView({ orders }: TablesViewProps) {
       <DineInOrdersView orders={orders} />
   );
 }
+
+    

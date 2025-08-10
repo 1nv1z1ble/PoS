@@ -41,6 +41,7 @@ export type OrderStatus = 'Pending' | 'Completed' | 'Cancelled' | 'Ready' | 'Acc
 
 export type Order = {
     id: string;
+    displayOrderNumber: number;
     items: CartItem[];
     subtotal: number;
     total: number;
@@ -56,3 +57,5 @@ export type Order = {
 }
 
 export type View = 'menu' | 'orders' | 'tables';
+
+    

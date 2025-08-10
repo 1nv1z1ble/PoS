@@ -82,6 +82,7 @@ export async function getOrders(): Promise<Order[]> {
   const query = `
       SELECT
           o.id AS order_id,
+          o.display_order_number,
           o.status,
           o.total,
           o.method AS order_type,
@@ -108,6 +109,7 @@ export async function getOrders(): Promise<Order[]> {
 
     return {
       id: row.order_id,
+      displayOrderNumber: row.display_order_number,
       items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price) })),
       subtotal: row.items.reduce((acc: number, item: any) => acc + (parseFloat(item.price) * item.quantity), 0),
       total: parseFloat(row.total),
@@ -129,7 +131,7 @@ export async function addOrder(order: Order) {
     const orderInsertQuery = `
       INSERT INTO orders (restaurantid, status, total, specialinstructions, method, address)
       VALUES ($1, $2, $3, $4, $5, $6)
-      RETURNING id, createdat;
+      RETURNING id, createdat, display_order_number;
     `;
     const orderValues = [
       '8ec973d5-3f7a-43c1-82a6-a7b22241b61a', // restaurantid
@@ -141,6 +143,7 @@ export async function addOrder(order: Order) {
     ];
     const orderResult = await client.query(orderInsertQuery, orderValues);
     const newOrderId = orderResult.rows[0].id;
+    const displayOrderNumber = orderResult.rows[0].display_order_number;
 
     // Insert into orderitems table
     const itemInsertQuery = `
@@ -157,6 +160,7 @@ export async function addOrder(order: Order) {
     const createdOrder = {
         ...order,
         id: newOrderId,
+        displayOrderNumber: displayOrderNumber,
         createdat: orderResult.rows[0].createdat,
     };
     
@@ -176,3 +180,5 @@ export async function setOrderStatus(orderId: string, status: 'pending' | 'compl
     const query = `UPDATE orders SET status = $1 WHERE id = $2`;
     await pool.query(query, [status, orderId]);
 }
+
+    

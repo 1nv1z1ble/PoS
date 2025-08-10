@@ -22,6 +22,7 @@ export async function createOrder(order: Order) {
     const finalOrder: Order = {
         ...order,
         id: newOrderFromDb.id,
+        displayOrderNumber: newOrderFromDb.displayOrderNumber,
         createdAt: newOrderFromDb.createdat,
         status: 'Pending' 
     };
@@ -43,3 +44,5 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
     return { success: false, error: error.message || 'Failed to update order status.' };
   }
 }
+
+    
