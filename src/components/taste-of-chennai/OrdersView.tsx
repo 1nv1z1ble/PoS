@@ -11,6 +11,12 @@ import { useToast } from '@/hooks/use-toast';
 import CompletedOrdersView from './CompletedOrdersView';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
 
 interface OrdersViewProps {
   orders: Order[];
@@ -80,10 +86,10 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                       return (
                           <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-2">
                             <Button size="sm" variant="destructive" onClick={(e) => handleUpdateStatus(e, order.id, 'Cancelled')}>Cancel</Button>
-                            <Button size="icon" className="bg-green-500 hover:bg-green-600 text-white" onClick={(e) => handleUpdateStatus(e, order.id, 'Ready')} disabled={order.status === 'Ready'}>
+                            <Button size="icon" className="bg-yellow-400 hover:bg-yellow-500 text-black" onClick={(e) => handleUpdateStatus(e, order.id, 'Ready')} disabled={order.status === 'Ready'}>
                               <Hourglass className="h-5 w-5" />
                             </Button>
-                            <Button size="icon" variant="default" onClick={(e) => handleUpdateStatus(e, order.id, 'Completed')} disabled={order.status !== 'Ready'}>
+                            <Button size="icon" className="bg-green-500 hover:bg-green-600 text-white" onClick={(e) => handleUpdateStatus(e, order.id, 'Completed')} disabled={order.status !== 'Ready'}>
                               <CheckCircle className="h-5 w-5" />
                             </Button>
                         </div>
