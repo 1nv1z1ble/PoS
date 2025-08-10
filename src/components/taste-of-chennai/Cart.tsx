@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Plus, Minus, Trash2, ShoppingCart, Percent, PoundSterling, X, Pencil, Ticket, Utensils, Truck, ShoppingBag, CreditCard, Banknote, CheckCircle, XCircle, Loader2, FileX2 } from 'lucide-react';
-import type { CartItem, Order, OrderType, DiscountType, PaymentMethod } from '@/lib/types';
+import type { CartItem, Order, OrderType, DiscountType, PaymentMethod, Table } from '@/lib/types';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -30,17 +30,20 @@ import { useDebounce } from '@/hooks/use-debounce';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { createOrder } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
+import SeatingMapView from './SeatingMapView';
+import { getTables } from '@/lib/db';
 
 
 interface CartProps {
     onOrderPlaced: (order: Order) => void;
+    dineInOrders: Order[];
 }
 
-type CheckoutStep = 'orderType' | 'deliveryAddress' | 'paymentMethod' | 'cashPayment' | 'cardPayment';
+type CheckoutStep = 'orderType' | 'deliveryAddress' | 'tableSelection' | 'paymentMethod' | 'cashPayment' | 'cardPayment';
 type AddressStatus = 'idle' | 'loading' | 'valid' | 'invalid';
 
 
-export default function Cart({ onOrderPlaced }: CartProps) {
+export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
   const { state, dispatch } = useCart();
   const { items, subtotal, total, comment, discountType, discountValue, discountAmount, deliveryFee } = state;
   const [isCheckoutOpen, setCheckoutOpen] = useState(false);
@@ -52,6 +55,9 @@ export default function Cart({ onOrderPlaced }: CartProps) {
   const [postcode, setPostcode] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [tables, setTables] = useState<Table[]>([]);
+  const [selectedTable, setSelectedTable] = useState<number | null>(null);
+
 
   const debouncedAddress = useDebounce(address, 500);
   const debouncedPostcode = useDebounce(postcode, 500);
@@ -65,6 +71,16 @@ export default function Cart({ onOrderPlaced }: CartProps) {
       handleAddressCheck();
     }
   }, [debouncedAddress, debouncedPostcode]);
+  
+  useEffect(() => {
+    if (checkoutStep === 'tableSelection') {
+        const fetchTables = async () => {
+            const dbTables = await getTables();
+            setTables(dbTables);
+        }
+        fetchTables();
+    }
+  }, [checkoutStep]);
 
 
   const handleCheckout = async (paymentMethod: PaymentMethod) => {
@@ -89,6 +105,7 @@ export default function Cart({ onOrderPlaced }: CartProps) {
         deliveryFee: deliveryFee,
         customerName: customerName,
         customerPhone: customerPhone,
+        tableNumber: selectedTable ?? undefined,
     };
 
     const result = await createOrder(newOrder);
@@ -97,18 +114,8 @@ export default function Cart({ onOrderPlaced }: CartProps) {
         onOrderPlaced(result.order);
         dispatch({ type: 'CLEAR_CART' });
         resetCheckout();
-        // toast({
-        //     title: 'Order Saved',
-        //     description: `Order #${result.order.displayOrderNumber} has been saved successfully.`,
-        //     variant: 'default',
-        // });
     } else {
         console.error("Failed to save order", result.error);
-        // toast({
-        //     title: 'Error Saving Order',
-        //     description: result.error || 'An unexpected error occurred.',
-        //     variant: 'destructive',
-        // });
     }
   };
   
@@ -126,6 +133,8 @@ export default function Cart({ onOrderPlaced }: CartProps) {
     setSelectedOrderType(orderType);
     if (orderType === 'Delivery') {
       setCheckoutStep('deliveryAddress');
+    } else if (orderType === 'Dine-In') {
+        setCheckoutStep('tableSelection');
     } else {
       setCheckoutStep('paymentMethod');
     }
@@ -163,7 +172,23 @@ export default function Cart({ onOrderPlaced }: CartProps) {
         handleCheckout('Not Paid');
     }
   }
-  
+
+    const handleTableSelect = (tableNumber: number) => {
+        setSelectedTable(tableNumber);
+    };
+
+    const confirmTableSelection = () => {
+        if(selectedTable) {
+            handleCheckout('Not Paid');
+        } else {
+            toast({
+                title: "No Table Selected",
+                description: "Please select a table to proceed.",
+                variant: "destructive"
+            })
+        }
+    }
+
   const resetCheckout = () => {
     setCheckoutOpen(false);
     setTimeout(() => {
@@ -176,6 +201,7 @@ export default function Cart({ onOrderPlaced }: CartProps) {
         setCustomerPhone('');
         setAddressStatus('idle');
         setValidationResult(null);
+        setSelectedTable(null);
         dispatch({type: 'SET_DELIVERY_FEE', payload: 0});
     }, 300);
   }
@@ -232,6 +258,30 @@ export default function Cart({ onOrderPlaced }: CartProps) {
                     </Button>
                     </div>
                 </>
+            );
+        case 'tableSelection':
+            return (
+                <div className="!max-w-4xl">
+                    <DialogHeader>
+                        <DialogTitle>Select a Table</DialogTitle>
+                    </DialogHeader>
+                    <div className="h-[65vh] w-full p-4">
+                       <SeatingMapView 
+                            orders={dineInOrders} 
+                            tables={tables} 
+                            isEditMode={false} 
+                            onLayoutChange={() => {}} 
+                            onTableSelect={handleTableSelect}
+                            selectedTableNumber={selectedTable}
+                       />
+                    </div>
+                    <DialogFooter>
+                        <Button variant="ghost" onClick={() => { setCheckoutStep('orderType'); setSelectedTable(null) }}>Back</Button>
+                        <Button onClick={confirmTableSelection} disabled={!selectedTable}>
+                            Confirm Table & Place Order
+                        </Button>
+                    </DialogFooter>
+                </div>
             );
         case 'deliveryAddress':
             return (
@@ -315,13 +365,12 @@ export default function Cart({ onOrderPlaced }: CartProps) {
                 </>
             );
         case 'paymentMethod':
-            const gridCols = selectedOrderType === 'Dine-In' ? 'grid-cols-3' : 'grid-cols-2';
             return (
                 <>
                     <DialogHeader>
                         <DialogTitle>Select Payment Method</DialogTitle>
                     </DialogHeader>
-                    <div className={`grid ${gridCols} gap-4 py-4`}>
+                    <div className={`grid grid-cols-2 gap-4 py-4`}>
                         <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handlePaymentMethodSelect('Cash')}>
                             <Banknote className="h-8 w-8" />
                             Cash
@@ -330,12 +379,6 @@ export default function Cart({ onOrderPlaced }: CartProps) {
                             <CreditCard className="h-8 w-8" />
                             Card
                         </Button>
-                         {selectedOrderType === 'Dine-In' && (
-                            <Button variant="outline" className="h-24 flex-col gap-2 border-destructive/50 text-destructive hover:bg-destructive/10" onClick={() => handlePaymentMethodSelect('Not Paid')}>
-                                <FileX2 className="h-8 w-8" />
-                                Not Paid
-                            </Button>
-                         )}
                     </div>
                     <DialogFooter>
                         <Button variant="ghost" onClick={() => setCheckoutStep(selectedOrderType === 'Delivery' ? 'deliveryAddress' : 'orderType')}>Back</Button>
@@ -523,6 +566,7 @@ export default function Cart({ onOrderPlaced }: CartProps) {
                 className={cn(
                     "shadow-neumorphic-lg transition-all duration-300", 
                     checkoutStep === 'cashPayment' ? 'max-w-md' : 'max-w-lg',
+                    checkoutStep === 'tableSelection' && '!max-w-4xl',
                     addressStatus === 'valid' && 'shadow-[0_0_30px_5px] shadow-green-500/50',
                     addressStatus === 'invalid' && validationResult?.error && 'shadow-[0_0_30px_5px] shadow-red-500/50',
                 )}>

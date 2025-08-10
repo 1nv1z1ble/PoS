@@ -44,16 +44,8 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
         const result = await updateOrderStatus(orderId, status);
         if (result.success) {
             onStatusUpdate(orderId, status);
-            // toast({
-            //     title: 'Order Updated',
-            //     description: `Order #${orderId.slice(-6)} marked as ${status}.`,
-            // });
         } else {
-            // toast({
-            //     title: 'Update Failed',
-            //     description: result.error,
-            //     variant: 'destructive',
-            // });
+            console.error(result.error);
         }
     };
 
@@ -61,18 +53,10 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
         const result = await updateOrderPaymentMethod(orderId, paymentMethod);
         if(result.success) {
             onStatusUpdate(orderId, 'Pending', paymentMethod);
-            //  toast({
-            //     title: 'Payment Updated',
-            //     description: `Order #${orderId.slice(-6)} marked as Paid.`,
-            // });
             resetPaymentFlow();
             closeDialog(orderId);
         } else {
-            //  toast({
-            //     title: 'Update Failed',
-            //     description: result.error,
-            //     variant: 'destructive',
-            // });
+             console.error(result.error);
         }
     }
 
@@ -275,8 +259,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                   <Dialog key={order.id} open={isDialogOpen[order.id]} onOpenChange={(open) => handleOpenChange(open, order.id)}>
                     <div className={cn(
                         "flex items-center gap-2 bg-card border rounded-lg p-2 transition-all duration-300",
-                        isNewCollectionOrder && "animate-flash-red-glow",
-                        isNotPaid && "animate-flash-black-glow"
+                        isNewCollectionOrder && "animate-flash-red-glow"
                         )}>
                       <DialogTrigger asChild>
                         <div className="flex-1 p-2 rounded-lg hover:bg-muted/50 cursor-pointer" onClick={() => setSelectedOrderForPayment(order)}>
@@ -286,7 +269,6 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                                 <p className="font-bold text-lg">Order #{order.displayOrderNumber}</p>
                                 <p className="text-sm text-muted-foreground">
                                     {order.orderType} - {new Date(order.createdAt).toLocaleTimeString()} - <span className="font-bold">{order.status}</span>
-                                    {isNotPaid && <span className="font-bold text-destructive"> - NOT PAID</span>}
                                 </p>
                                 </div>
                             </div>
@@ -311,8 +293,9 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
 
 
 export default function OrdersView({ orders, onStatusUpdate, newOrderId }: OrdersViewProps) {
-  const ongoingOrders = orders.filter(o => o.status !== 'Completed' && o.status !== 'Cancelled' && o.status !== 'Rejected');
-  const completedOrders = orders.filter(o => o.status === 'Completed' || o.status === 'Cancelled' || o.status === 'Rejected');
+  const collectionAndDeliveryOrders = orders.filter(o => o.orderType === 'Collection' || o.orderType === 'Delivery');
+  const ongoingOrders = collectionAndDeliveryOrders.filter(o => o.status !== 'Completed' && o.status !== 'Cancelled' && o.status !== 'Rejected');
+  const completedOrders = collectionAndDeliveryOrders.filter(o => o.status === 'Completed' || o.status === 'Cancelled' || o.status === 'Rejected');
 
   return (
     <div className="p-4 md:p-6 h-full flex flex-col">

@@ -46,16 +46,12 @@ export default function PosPageClient({ categories, menuItems, initialOrders, in
     return () => clearInterval(interval);
   }, []);
 
-  const refreshOrders = async () => {
-    const freshOrders = await getOrders();
+  const refreshOrdersAndTables = async () => {
+    const [freshOrders, freshTables] = await Promise.all([getOrders(), getTables()]);
     setAllOrders(freshOrders);
+    setTables(freshTables);
   };
   
-  const refreshTables = async () => {
-    const freshTables = await getTables();
-    setTables(freshTables);
-  }
-
   const handleOrderStatusUpdate = (orderId: string, status: Order['status'], paymentMethod?: PaymentMethod) => {
     setAllOrders(prevOrders => 
       prevOrders.map(order => {
@@ -70,11 +66,11 @@ export default function PosPageClient({ categories, menuItems, initialOrders, in
       })
     );
     // After an update, refresh from DB to ensure consistency
-    refreshOrders();
+    refreshOrdersAndTables();
   };
 
 
-  const dineInOrders = allOrders.filter(o => o.orderType === 'Dine-In' && o.status === 'Pending');
+  const dineInOrders = allOrders.filter(o => o.orderType === 'Dine-In');
   
   const renderView = () => {
     switch (currentView) {
@@ -82,17 +78,19 @@ export default function PosPageClient({ categories, menuItems, initialOrders, in
         return <MenuView 
           categories={categories} 
           menuItems={menuItems} 
-          onOrderPlaced={refreshOrders}
+          onOrderPlaced={refreshOrdersAndTables}
+          dineInOrders={dineInOrders}
           />;
       case 'orders':
         return <OrdersView orders={allOrders} onStatusUpdate={handleOrderStatusUpdate} newOrderId={newCollectionOrderId} />;
       case 'tables':
-        return <TablesView orders={dineInOrders} tables={tables} onLayoutChange={refreshTables} />;
+        return <TablesView orders={dineInOrders} tables={tables} onLayoutChange={refreshOrdersAndTables} onOrderUpdate={refreshOrdersAndTables} />;
       default:
         return <MenuView 
           categories={categories} 
           menuItems={menuItems} 
-          onOrderPlaced={refreshOrders}
+          onOrderPlaced={refreshOrdersAndTables}
+          dineInOrders={dineInOrders}
           />;
     }
   }

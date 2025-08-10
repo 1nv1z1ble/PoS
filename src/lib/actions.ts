@@ -3,7 +3,7 @@
 'use server';
 
 import type { Order, OrderStatus, PaymentMethod, Table } from '@/lib/types';
-import { addOrder, addTable as dbAddTable, deleteTable as dbDeleteTable, updateSingleTable as dbUpdateSingleTable, setOrderStatus, updatePaymentMethod, updateTableLayout as dbUpdateTableLayout } from './db';
+import { addOrder as dbAddOrder, addTable as dbAddTable, deleteTable as dbDeleteTable, updateSingleTable as dbUpdateSingleTable, setOrderStatus, updatePaymentMethod, updateTableLayout as dbUpdateTableLayout, updateOrder as dbUpdateOrder } from './db';
 
 export async function createOrder(order: Order) {
   try {
@@ -21,7 +21,7 @@ export async function createOrder(order: Order) {
       paymentMethod: order.paymentMethod,
     };
     
-    const newOrderFromDb = await addOrder(orderToSave);
+    const newOrderFromDb = await dbAddOrder(orderToSave);
     
     const finalOrder: Order = {
         ...order,
@@ -97,5 +97,15 @@ export async function updateTable(table: Table) {
     } catch (error: any) {
         console.error('Failed to update table:', error);
         return { success: false, error: error.message || 'Failed to update table.' };
+    }
+}
+
+export async function updateOrder(order: Order) {
+    try {
+        const updatedOrder = await dbUpdateOrder(order);
+        return { success: true, order: updatedOrder };
+    } catch (error: any) {
+        console.error('Failed to update order:', error);
+        return { success: false, error: error.message || 'Failed to update order.' };
     }
 }

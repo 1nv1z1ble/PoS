@@ -1,48 +1,75 @@
 
 "use client";
 import React, { useState } from 'react';
-import type { Order, Table } from '@/lib/types';
+import type { CartItem, Order, Table } from '@/lib/types';
 import SeatingMapView from './SeatingMapView';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Button } from '../ui/button';
-import { Plus } from 'lucide-react';
+import { Plus, Minus, Trash2, CreditCard, Banknote, FileX2 } from 'lucide-react';
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '../ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Input } from '../ui/input';
-import { addTable } from '@/lib/actions';
+import { addTable, updateOrder, updateOrderStatus, updateOrderPaymentMethod } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
+import { useCart } from '@/contexts/CartContext';
+import Image from 'next/image';
+import { Separator } from '../ui/separator';
+import Keypad from './Keypad';
+import StripePayment from './StripePayment';
+import { cn } from '@/lib/utils';
 
 interface AddTableForm {
   tableNumber: string;
   shape: 'square' | 'rectangle' | 'circle';
+  seats: string;
 }
 
 interface TablesViewProps {
   orders: Order[];
   tables: Table[];
   onLayoutChange: () => void;
+  onOrderUpdate: () => void;
 }
 
-export default function TablesView({ orders, tables, onLayoutChange }: TablesViewProps) {
+type PaymentStep = 'none' | 'cashPayment' | 'cardPayment';
+
+export default function TablesView({ orders, tables, onLayoutChange, onOrderUpdate }: TablesViewProps) {
   const [isEditMode, setIsEditMode] = useState(false);
   const [isAddDialogOpen, setAddDialogOpen] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [isOrderDialogOpen, setOrderDialogOpen] = useState(false);
+
   const [addTableForm, setAddTableForm] = useState<AddTableForm>({
     tableNumber: '',
     shape: 'square',
+    seats: '2',
   });
   const { toast } = useToast();
+  const { state: cartState, dispatch: cartDispatch } = useCart();
+  
+  const [paymentStep, setPaymentStep] = useState<PaymentStep>('none');
+  const [cashGivenString, setCashGivenString] = useState('');
 
   const handleAddTable = async () => {
     const tableData = {
       tableNumber: parseInt(addTableForm.tableNumber, 10),
       shape: addTableForm.shape,
+      seats: parseInt(addTableForm.seats, 10),
     };
 
     if (isNaN(tableData.tableNumber) || tableData.tableNumber <= 0) {
         toast({
             title: "Invalid Table Number",
             description: "Please enter a valid, positive number for the table.",
+            variant: "destructive",
+        });
+        return;
+    }
+     if (isNaN(tableData.seats) || tableData.seats <= 0) {
+        toast({
+            title: "Invalid Seat Number",
+            description: "Please enter a valid, positive number for seats.",
             variant: "destructive",
         });
         return;
@@ -60,7 +87,7 @@ export default function TablesView({ orders, tables, onLayoutChange }: TablesVie
     if(result.success) {
         onLayoutChange();
         setAddDialogOpen(false);
-        setAddTableForm({ tableNumber: '', shape: 'square' });
+        setAddTableForm({ tableNumber: '', shape: 'square', seats: '2' });
         toast({
             title: "Table Added!",
             description: `Table ${tableData.tableNumber} has been added to the layout.`,
@@ -73,6 +100,251 @@ export default function TablesView({ orders, tables, onLayoutChange }: TablesVie
             variant: "destructive",
         });
     }
+  }
+  
+  const handleTableClick = (tableNumber: number, isOccupied: boolean) => {
+      if(isOccupied) {
+          const order = orders.find(o => o.tableNumber === tableNumber && o.status !== 'Completed' && o.status !== 'Cancelled');
+          if (order) {
+              setSelectedOrder(order);
+              cartDispatch({ type: 'LOAD_CART', payload: order });
+              setOrderDialogOpen(true);
+          }
+      }
+  }
+
+  const handleOrderDialogClose = () => {
+      cartDispatch({ type: 'CLEAR_CART' });
+      setSelectedOrder(null);
+      setOrderDialogOpen(false);
+      setPaymentStep('none');
+      setCashGivenString('');
+  }
+  
+  const handleUpdateOrder = async () => {
+      if (!selectedOrder) return;
+      
+      const updatedOrderData = {
+          ...selectedOrder,
+          items: cartState.items,
+          subtotal: cartState.subtotal,
+          total: cartState.total,
+          discount: cartState.discountAmount,
+          comment: cartState.comment,
+      };
+
+      const result = await updateOrder(updatedOrderData);
+      if(result.success) {
+          onOrderUpdate();
+          toast({
+              title: "Order Updated",
+              description: `Order for table ${selectedOrder.tableNumber} has been updated.`,
+          });
+          handleOrderDialogClose();
+      } else {
+          toast({
+              title: "Update Failed",
+              description: result.error || "Could not update the order.",
+              variant: "destructive"
+          });
+      }
+  }
+  
+    const handleCompleteOrder = async () => {
+        if (!selectedOrder) return;
+        const result = await updateOrderStatus(selectedOrder.id, 'Completed');
+        if (result.success) {
+            onOrderUpdate();
+            toast({
+                title: 'Order Completed',
+                description: `Order for table ${selectedOrder.tableNumber} has been marked as complete.`,
+            });
+            handleOrderDialogClose();
+        } else {
+            toast({
+                title: 'Update Failed',
+                description: result.error,
+                variant: 'destructive',
+            });
+        }
+    };
+    
+    const handlePaymentUpdate = async (paymentMethod: 'Cash' | 'Card') => {
+        if (!selectedOrder) return;
+        const result = await updateOrderPaymentMethod(selectedOrder.id, paymentMethod);
+        if (result.success) {
+            onOrderUpdate();
+            toast({
+                title: 'Payment Updated',
+                description: `Order for table ${selectedOrder.tableNumber} marked as paid.`,
+            });
+            setPaymentStep('none');
+             if(selectedOrder) {
+                setSelectedOrder({...selectedOrder, paymentMethod: paymentMethod});
+            }
+        } else {
+             toast({
+                title: 'Update Failed',
+                description: result.error,
+                variant: 'destructive',
+            });
+        }
+    }
+    
+    const cashGiven = parseFloat(cashGivenString) || 0;
+  
+    const handleKeypadPress = (value: string) => {
+      if (value === '.') {
+        if (!cashGivenString.includes('.')) {
+          setCashGivenString(cashGivenString + '.');
+        }
+      } else {
+        setCashGivenString(cashGivenString + value);
+      }
+    }
+    
+    const handleKeypadDelete = () => {
+      setCashGivenString(str => str.slice(0, -1));
+    }
+  
+    const handleKeypadClear = () => {
+      setCashGivenString('');
+    }
+
+  const renderOrderDialogContent = () => {
+      if (!selectedOrder) return null;
+      
+      const changeToGive = cashGiven >= cartState.total ? cashGiven - cartState.total : 0;
+      
+       if (paymentStep === 'cashPayment') {
+        return (
+            <div className="grid grid-cols-2 gap-4 pt-4">
+              <div className="col-span-2">
+                <DialogHeader>
+                    <DialogTitle>Cash Payment for Table #{selectedOrder.tableNumber}</DialogTitle>
+                </DialogHeader>
+              </div>
+              
+              <div className="space-y-4">
+                <div className="space-y-2 rounded-lg p-2 shadow-neumorphic-sm-inset">
+                    <Label>Amount Received</Label>
+                    <Input 
+                        readOnly
+                        value={`£${cashGivenString || '0.00'}`}
+                        className="text-2xl h-14 text-right font-bold bg-transparent border-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                    />
+                </div>
+                <div className="text-center bg-transparent p-4 rounded-lg">
+                    <p className="text-lg font-medium text-foreground/80">Change to give:</p>
+                    <p className="text-4xl font-bold text-primary">£{changeToGive.toFixed(2)}</p>
+                </div>
+                <div className="grid grid-cols-1 gap-2">
+                  <Button variant="ghost" onClick={() => setPaymentStep('none')}>Back</Button>
+                  <Button 
+                        onClick={() => handlePaymentUpdate('Cash')} 
+                        disabled={cashGiven < cartState.total}
+                        size="lg"
+                        className="h-16 text-lg"
+                    >
+                        Complete Payment
+                    </Button>
+                </div>
+              </div>
+
+              <Keypad
+                  onKeyPress={handleKeypadPress}
+                  onDelete={handleKeypadDelete}
+                  onClear={handleKeypadClear}
+                />
+            </div>
+        )
+      }
+
+      if (paymentStep === 'cardPayment') {
+        return <StripePayment 
+            amount={cartState.total} 
+            onSuccess={() => handlePaymentUpdate('Card')}
+            onCancel={() => setPaymentStep('none')}
+        />
+      }
+
+      return (
+        <>
+            <DialogHeader>
+                <DialogTitle>Order for Table {selectedOrder.tableNumber}</DialogTitle>
+                <DialogDescription>
+                    Modify items, apply discounts, and process payment.
+                </DialogDescription>
+            </DialogHeader>
+            <div className="grid grid-cols-2 gap-6">
+                <div className="flex flex-col">
+                    <h3 className="mb-2 font-semibold">Current Items</h3>
+                    <ScrollArea className="h-64 pr-4">
+                        <ul className="space-y-2">
+                        {cartState.items.map((item) => (
+                           <li key={item.id} className="flex items-center gap-3 text-sm">
+                                <Image src={item.image} alt={item.name} width={40} height={40} className="rounded-md" />
+                                <div className="flex-1">
+                                    <p className="font-semibold">{item.name}</p>
+                                    <p className="text-muted-foreground">£{item.price.toFixed(2)}</p>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                    <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => cartDispatch({ type: 'DECREMENT_QUANTITY', payload: item.id })}>
+                                        <Minus className="h-3 w-3" />
+                                    </Button>
+                                    <span className="w-5 text-center font-bold">{item.quantity}</span>
+                                    <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => cartDispatch({ type: 'INCREMENT_QUANTITY', payload: item.id })}>
+                                        <Plus className="h-3 w-3" />
+                                    </Button>
+                                </div>
+                           </li>
+                        ))}
+                        </ul>
+                    </ScrollArea>
+                </div>
+                <div className="space-y-4">
+                     <h3 className="mb-2 font-semibold">Bill Details</h3>
+                    <Separator />
+                     <div className="space-y-1 text-sm">
+                        <div className="flex justify-between">
+                            <span>Subtotal</span>
+                            <span className="font-medium">£{cartState.subtotal.toFixed(2)}</span>
+                        </div>
+                        {cartState.discountAmount > 0 && (
+                            <div className="flex justify-between text-destructive text-xs">
+                                <span>Discount</span>
+                                <span className="font-medium">-£{cartState.discountAmount.toFixed(2)}</span>
+                            </div>
+                        )}
+                        <Separator className="my-1" />
+                        <div className="flex justify-between text-lg font-bold">
+                            <span>Total</span>
+                            <span>£{cartState.total.toFixed(2)}</span>
+                        </div>
+                    </div>
+                    
+                    {selectedOrder.paymentMethod === 'Not Paid' ? (
+                        <div className="space-y-2 pt-4">
+                            <h3 className="text-center font-semibold text-destructive">Payment Required</h3>
+                            <div className="grid grid-cols-2 gap-2">
+                                <Button onClick={() => setPaymentStep('cashPayment')}><Banknote className="mr-2 h-4 w-4" /> Cash</Button>
+                                <Button onClick={() => setPaymentStep('cardPayment')}><CreditCard className="mr-2 h-4 w-4" /> Card</Button>
+                            </div>
+                        </div>
+                    ) : (
+                         <div className="space-y-2 pt-4 text-center">
+                            <p className="font-semibold text-green-600">Paid with {selectedOrder.paymentMethod}</p>
+                            <Button className="w-full" onClick={handleCompleteOrder} size="lg">Finalize & Complete Order</Button>
+                         </div>
+                    )}
+                </div>
+            </div>
+            <DialogFooter>
+                <DialogClose asChild><Button variant="ghost" onClick={handleOrderDialogClose}>Cancel</Button></DialogClose>
+                <Button onClick={handleUpdateOrder}>Update Items in Order</Button>
+            </DialogFooter>
+        </>
+      )
   }
 
   return (
@@ -96,6 +368,10 @@ export default function TablesView({ orders, tables, onLayoutChange }: TablesVie
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="table-number" className="text-right">Table Number</Label>
                                 <Input id="table-number" value={addTableForm.tableNumber} onChange={(e) => setAddTableForm({...addTableForm, tableNumber: e.target.value})} className="col-span-3" type="number" />
+                            </div>
+                             <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="seats" className="text-right">Seats</Label>
+                                <Input id="seats" value={addTableForm.seats} onChange={(e) => setAddTableForm({...addTableForm, seats: e.target.value})} className="col-span-3" type="number" />
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="shape" className="text-right">Shape</Label>
@@ -134,8 +410,17 @@ export default function TablesView({ orders, tables, onLayoutChange }: TablesVie
                 tables={tables} 
                 isEditMode={isEditMode}
                 onLayoutChange={onLayoutChange}
+                onTableClick={handleTableClick}
             />
         </div>
+         <Dialog open={isOrderDialogOpen} onOpenChange={(open) => { if (!open) handleOrderDialogClose()}}>
+                <DialogContent className={cn(
+                    "transition-all duration-300", 
+                    paymentStep !== 'none' ? 'max-w-md' : 'max-w-3xl'
+                )}>
+                   {renderOrderDialogContent()}
+                </DialogContent>
+            </Dialog>
     </div>
   );
 }

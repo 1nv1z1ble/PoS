@@ -14,9 +14,10 @@ interface MenuViewProps {
     categories: CategoryFromDB[];
     menuItems: MenuItem[];
     onOrderPlaced: () => void;
+    dineInOrders: Order[];
 }
 
-export default function MenuView({ categories, menuItems, onOrderPlaced }: MenuViewProps) {
+export default function MenuView({ categories, menuItems, onOrderPlaced, dineInOrders }: MenuViewProps) {
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
@@ -63,7 +64,7 @@ export default function MenuView({ categories, menuItems, onOrderPlaced }: MenuV
                 </div>
             </main>
             <aside className="w-[380px] shrink-0 bg-background xl:w-[420px]">
-                <Cart onOrderPlaced={onOrderPlaced} />
+                <Cart onOrderPlaced={onOrderPlaced} dineInOrders={dineInOrders} />
             </aside>
         </div>
     );

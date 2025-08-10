@@ -2,7 +2,7 @@
 "use client";
 
 import React, { createContext, useReducer, useContext, ReactNode } from 'react';
-import type { CartItem, MenuItem, OrderType } from '@/lib/types';
+import type { CartItem, MenuItem, Order, OrderType } from '@/lib/types';
 
 export type DiscountType = 'percentage' | 'fixed';
 
@@ -23,6 +23,7 @@ type CartAction =
   | { type: 'INCREMENT_QUANTITY'; payload: string }
   | { type: 'DECREMENT_QUANTITY'; payload: string }
   | { type: 'CLEAR_CART' }
+  | { type: 'LOAD_CART'; payload: Order }
   | { type: 'SET_COMMENT'; payload: string }
   | { type: 'SET_DISCOUNT'; payload: { value: number; type: DiscountType } }
   | { type: 'CLEAR_DISCOUNT' }
@@ -88,6 +89,18 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
       return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue, state.deliveryFee) };
     case 'CLEAR_CART':
       return { ...initialState };
+    case 'LOAD_CART': {
+        const order = action.payload;
+        const totals = calculateTotals(order.items, 'fixed', order.discount || 0, order.deliveryFee || 0);
+        return {
+            ...state,
+            items: order.items,
+            comment: order.comment || '',
+            discountValue: order.discount || 0,
+            discountType: 'fixed', // Assuming discounts are always fixed amounts when loaded
+            ...totals,
+        }
+    }
     case 'SET_COMMENT':
         return { ...state, comment: action.payload };
     case 'SET_DISCOUNT': {

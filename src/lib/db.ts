@@ -222,30 +222,32 @@ export async function updatePaymentMethod(orderId: string, paymentMethod: Paymen
     
 export async function getTables(): Promise<Table[]> {
     const pool = getPool();
-    const res = await pool.query('SELECT id, table_number, x, y, shape FROM tables ORDER BY table_number');
+    const res = await pool.query('SELECT id, table_number, x, y, shape, seats FROM tables ORDER BY table_number');
     return res.rows.map(row => ({
         id: String(row.id),
         tableNumber: row.table_number,
         x: row.x,
         y: row.y,
         shape: row.shape,
+        seats: row.seats,
     }));
 }
 
 export async function addTable(table: Omit<Table, 'id' | 'x' | 'y'>): Promise<Table> {
     const pool = getPool();
     const query = `
-        INSERT INTO tables (table_number, shape, x, y, restaurantid)
-        VALUES ($1, $2, 0, 0, '8ec973d5-3f7a-43c1-82a6-a7b22241b61a')
-        RETURNING id, table_number, x, y, shape;
+        INSERT INTO tables (table_number, shape, x, y, restaurantid, seats)
+        VALUES ($1, $2, 0, 0, '8ec973d5-3f7a-43c1-82a6-a7b22241b61a', $3)
+        RETURNING id, table_number, x, y, shape, seats;
     `;
-    const res = await pool.query(query, [table.tableNumber, table.shape]);
+    const res = await pool.query(query, [table.tableNumber, table.shape, table.seats]);
     return {
         id: String(res.rows[0].id),
         tableNumber: res.rows[0].table_number,
         x: res.rows[0].x,
         y: res.rows[0].y,
         shape: res.rows[0].shape,
+        seats: res.rows[0].seats,
     };
 }
 
@@ -259,10 +261,10 @@ export async function updateSingleTable(table: Table) {
     const pool = getPool();
     const query = `
         UPDATE tables 
-        SET table_number = $1, shape = $2, x = $3, y = $4
-        WHERE id = $5;
+        SET table_number = $1, shape = $2, x = $3, y = $4, seats = $5
+        WHERE id = $6;
     `;
-    await pool.query(query, [table.tableNumber, table.shape, table.x, table.y, table.id]);
+    await pool.query(query, [table.tableNumber, table.shape, table.x, table.y, table.seats, table.id]);
 }
 
 export async function updateTableLayout(tables: Pick<Table, 'id' | 'x' | 'y'>[]) {
@@ -278,6 +280,45 @@ export async function updateTableLayout(tables: Pick<Table, 'id' | 'x' | 'y'>[])
         }
         await client.query('COMMIT');
     } catch (e) {
+        await client.query('ROLLBACK');
+        throw e;
+    } finally {
+        client.release();
+    }
+}
+
+export async function updateOrder(order: Order) {
+    const pool = getPool();
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+
+        // Update the core order details
+        const orderUpdateQuery = `
+            UPDATE orders
+            SET total = $1, specialinstructions = $2
+            WHERE id = $3
+            RETURNING *;
+        `;
+        const orderResult = await client.query(orderUpdateQuery, [order.total, order.comment, order.id]);
+        
+        // Delete existing order items for this order
+        await client.query('DELETE FROM orderitems WHERE orderid = $1', [order.id]);
+        
+        // Insert the updated list of order items
+        const itemInsertQuery = `
+            INSERT INTO orderitems (orderid, menuitemid, quantity)
+            VALUES ($1, $2, $3);
+        `;
+        for (const item of order.items) {
+            await client.query(itemInsertQuery, [order.id, item.id, item.quantity]);
+        }
+        
+        await client.query('COMMIT');
+
+        return orderResult.rows[0];
+
+    } catch(e) {
         await client.query('ROLLBACK');
         throw e;
     } finally {

@@ -27,12 +27,15 @@ interface DraggableTableProps {
   table: Table;
   order?: Order;
   isEditMode: boolean;
+  isSelected: boolean;
+  isSelectable: boolean;
   onMove: (id: string, x: number, y: number) => void;
   onUpdate: (table: Table) => void;
   onDelete: (id: string) => void;
+  onTableClick: (tableNumber: number, isOccupied: boolean) => void;
 }
 
-const DraggableTable: React.FC<DraggableTableProps> = ({ table, order, isEditMode, onMove, onUpdate, onDelete }) => {
+const DraggableTable: React.FC<DraggableTableProps> = ({ table, order, isEditMode, isSelected, isSelectable, onMove, onUpdate, onDelete, onTableClick }) => {
   const [{ isDragging }, drag] = useDrag(() => ({
     type: ItemTypes.TABLE,
     item: { id: table.id, x: table.x, y: table.y, type: ItemTypes.TABLE },
@@ -57,13 +60,21 @@ const DraggableTable: React.FC<DraggableTableProps> = ({ table, order, isEditMod
     setEditDialogOpen(false);
     toast({ title: "Table Deleted", description: `Table ${table.tableNumber} has been removed.` });
   }
+  
+  const handleClick = () => {
+    if (isEditMode) {
+        setEditDialogOpen(true);
+    } else {
+        onTableClick(table.tableNumber, !!order);
+    }
+  }
 
   const tableStyle: React.CSSProperties = {
     left: `${table.x * GRID_SIZE}px`,
     top: `${table.y * GRID_SIZE}px`,
     position: 'absolute',
     opacity: isDragging ? 0.5 : 1,
-    cursor: isEditMode ? 'move' : 'default',
+    cursor: isEditMode ? 'move' : 'pointer',
   };
 
   const isOccupied = !!order;
@@ -75,14 +86,17 @@ const DraggableTable: React.FC<DraggableTableProps> = ({ table, order, isEditMod
           ref={drag}
           style={tableStyle}
           className={cn(
-            "flex flex-col items-center justify-center font-bold text-card-foreground select-none transition-colors",
+            "flex flex-col items-center justify-center font-bold text-card-foreground select-none transition-all duration-200",
             table.shape === 'square' && "w-16 h-16 rounded-md",
             table.shape === 'rectangle' && "w-24 h-16 rounded-md",
             table.shape === 'circle' && "w-16 h-16 rounded-full",
             isOccupied ? "bg-red-400" : "bg-green-400",
-            isEditMode && "ring-2 ring-offset-2 ring-primary cursor-pointer hover:ring-4"
+            isEditMode && "hover:ring-4",
+            !isEditMode && !isOccupied && isSelectable && "hover:bg-green-500",
+            isSelected && !isOccupied && "ring-4 ring-offset-2 ring-primary bg-green-500",
+            !isEditMode && isOccupied && !isSelectable && "cursor-not-allowed opacity-50",
           )}
-          onClick={() => isEditMode && setEditDialogOpen(true)}
+          onClick={handleClick}
         >
             <div className="text-center">
                 <p className="text-lg">{table.tableNumber}</p>
@@ -102,6 +116,10 @@ const DraggableTable: React.FC<DraggableTableProps> = ({ table, order, isEditMod
                 <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="table-number" className="text-right">Table Number</Label>
                     <Input id="table-number" value={editableTable.tableNumber} onChange={(e) => setEditableTable({...editableTable, tableNumber: parseInt(e.target.value) || 0})} className="col-span-3" type="number" />
+                </div>
+                 <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="table-number" className="text-right">Seats</Label>
+                    <Input id="table-number" value={editableTable.seats} onChange={(e) => setEditableTable({...editableTable, seats: parseInt(e.target.value) || 0})} className="col-span-3" type="number" />
                 </div>
                 <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="shape" className="text-right">Shape</Label>
@@ -165,7 +183,7 @@ const SeatingMapDropArea: React.FC<SeatingMapDropAreaProps> = ({ children, onMov
   };
 
   return (
-    <div ref={drop} className="relative bg-muted/30 border rounded-lg" style={mapStyle}>
+    <div ref={drop} className="relative bg-muted/30 border rounded-lg overflow-auto" style={mapStyle}>
       {children}
     </div>
   );
@@ -176,9 +194,20 @@ interface SeatingMapViewProps {
   tables: Table[];
   isEditMode: boolean;
   onLayoutChange: () => void;
+  onTableSelect?: (tableNumber: number) => void;
+  onTableClick?: (tableNumber: number, isOccupied: boolean) => void;
+  selectedTableNumber?: number | null;
 }
 
-export default function SeatingMapView({ orders, tables: initialTables, isEditMode, onLayoutChange }: SeatingMapViewProps) {
+export default function SeatingMapView({ 
+    orders, 
+    tables: initialTables, 
+    isEditMode, 
+    onLayoutChange, 
+    onTableSelect,
+    onTableClick,
+    selectedTableNumber
+}: SeatingMapViewProps) {
   const [tables, setTables] = useState<Table[]>(initialTables);
   const { toast } = useToast();
 
@@ -226,25 +255,41 @@ export default function SeatingMapView({ orders, tables: initialTables, isEditMo
 
 
   const findOrderForTable = (tableNumber: number) => {
-    return orders.find(o => o.tableNumber === tableNumber);
+    return orders.find(o => o.tableNumber === tableNumber && o.status !== 'Completed' && o.status !== 'Cancelled');
+  }
+  
+  const handleTableClick = (tableNumber: number, isOccupied: boolean) => {
+      if (onTableSelect) {
+          if (!isOccupied) {
+              onTableSelect(tableNumber);
+          }
+      } else if(onTableClick) {
+          onTableClick(tableNumber, isOccupied);
+      }
   }
 
   return (
     <DndProvider backend={HTML5Backend}>
       <div className="flex flex-col h-full">
-        <div className="flex-grow overflow-auto p-1">
+        <div className="flex-grow overflow-auto p-1 relative">
             <SeatingMapDropArea onMove={handleMoveTable}>
-                {tables.map(table => (
-                    <DraggableTable
-                        key={table.id}
-                        table={table}
-                        order={findOrderForTable(table.tableNumber)}
-                        isEditMode={isEditMode}
-                        onMove={handleMoveTable}
-                        onUpdate={handleUpdateTable}
-                        onDelete={handleDeleteTable}
-                    />
-                ))}
+                {tables.map(table => {
+                    const order = findOrderForTable(table.tableNumber);
+                    return (
+                        <DraggableTable
+                            key={table.id}
+                            table={table}
+                            order={order}
+                            isEditMode={isEditMode}
+                            onMove={handleMoveTable}
+                            onUpdate={handleUpdateTable}
+                            onDelete={handleDeleteTable}
+                            onTableClick={handleTableClick}
+                            isSelected={selectedTableNumber === table.tableNumber}
+                            isSelectable={!!onTableSelect}
+                        />
+                    )
+                })}
             </SeatingMapDropArea>
         </div>
         {isEditMode && (
