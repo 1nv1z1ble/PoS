@@ -44,16 +44,16 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
         const result = await updateOrderStatus(orderId, status);
         if (result.success) {
             onStatusUpdate(orderId, status);
-            toast({
-                title: 'Order Updated',
-                description: `Order #${orderId.slice(-6)} marked as ${status}.`,
-            });
+            // toast({
+            //     title: 'Order Updated',
+            //     description: `Order #${orderId.slice(-6)} marked as ${status}.`,
+            // });
         } else {
-            toast({
-                title: 'Update Failed',
-                description: result.error,
-                variant: 'destructive',
-            });
+            // toast({
+            //     title: 'Update Failed',
+            //     description: result.error,
+            //     variant: 'destructive',
+            // });
         }
     };
 
@@ -61,18 +61,18 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
         const result = await updateOrderPaymentMethod(orderId, paymentMethod);
         if(result.success) {
             onStatusUpdate(orderId, 'Pending', paymentMethod);
-             toast({
-                title: 'Payment Updated',
-                description: `Order #${orderId.slice(-6)} marked as Paid.`,
-            });
+            //  toast({
+            //     title: 'Payment Updated',
+            //     description: `Order #${orderId.slice(-6)} marked as Paid.`,
+            // });
             resetPaymentFlow();
             closeDialog(orderId);
         } else {
-             toast({
-                title: 'Update Failed',
-                description: result.error,
-                variant: 'destructive',
-            });
+            //  toast({
+            //     title: 'Update Failed',
+            //     description: result.error,
+            //     variant: 'destructive',
+            // });
         }
     }
 
@@ -332,5 +332,3 @@ export default function OrdersView({ orders, onStatusUpdate, newOrderId }: Order
     </div>
   );
 }
-
-    

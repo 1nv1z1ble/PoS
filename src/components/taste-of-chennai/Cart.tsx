@@ -97,18 +97,18 @@ export default function Cart({ onOrderPlaced }: CartProps) {
         onOrderPlaced(result.order);
         dispatch({ type: 'CLEAR_CART' });
         resetCheckout();
-        toast({
-            title: 'Order Saved',
-            description: `Order #${result.order.displayOrderNumber} has been saved successfully.`,
-            variant: 'default',
-        });
+        // toast({
+        //     title: 'Order Saved',
+        //     description: `Order #${result.order.displayOrderNumber} has been saved successfully.`,
+        //     variant: 'default',
+        // });
     } else {
         console.error("Failed to save order", result.error);
-        toast({
-            title: 'Error Saving Order',
-            description: result.error || 'An unexpected error occurred.',
-            variant: 'destructive',
-        });
+        // toast({
+        //     title: 'Error Saving Order',
+        //     description: result.error || 'An unexpected error occurred.',
+        //     variant: 'destructive',
+        // });
     }
   };
   
@@ -568,5 +568,3 @@ function CartItemRow({ item }: { item: CartItem }) {
     </li>
   )
 }
-
-    
