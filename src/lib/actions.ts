@@ -1,8 +1,9 @@
 
+
 'use server';
 
-import type { Order, OrderStatus } from '@/lib/types';
-import { addOrder, setOrderStatus } from './db';
+import type { Order, OrderStatus, PaymentMethod } from '@/lib/types';
+import { addOrder, setOrderStatus, updatePaymentMethod } from './db';
 
 export async function createOrder(order: Order) {
   try {
@@ -17,6 +18,7 @@ export async function createOrder(order: Order) {
       ...order,
       orderType: dbOrderType,
       status: order.status.toLowerCase() as any,
+      paymentMethod: order.paymentMethod,
     };
     
     const newOrderFromDb = await addOrder(orderToSave);
@@ -26,7 +28,8 @@ export async function createOrder(order: Order) {
         id: newOrderFromDb.id,
         displayOrderNumber: newOrderFromDb.displayOrderNumber,
         createdAt: newOrderFromDb.createdat,
-        status: 'Pending' 
+        status: 'Pending',
+        paymentMethod: newOrderFromDb.paymentMethod,
     };
 
     return { success: true, order: finalOrder };
@@ -47,4 +50,13 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
   }
 }
 
+export async function updateOrderPaymentMethod(orderId: string, paymentMethod: PaymentMethod) {
+  try {
+    await updatePaymentMethod(orderId, paymentMethod);
+    return { success: true };
+  } catch (error: any) {
+    console.error(`Failed to update payment method for order ${orderId}:`, error);
+    return { success: false, error: error.message || 'Failed to update payment method.' };
+  }
+}
     

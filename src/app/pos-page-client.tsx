@@ -1,8 +1,9 @@
 
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
-import type { CategoryFromDB, MenuItem, Order, OrderType } from '@/lib/types';
+import type { CategoryFromDB, MenuItem, Order, OrderType, PaymentMethod } from '@/lib/types';
 import { useView } from '@/contexts/ViewContext';
 import FloatingNavBar from '@/components/taste-of-chennai/FloatingNavBar';
 import MenuView from '@/components/taste-of-chennai/MenuView';
@@ -48,15 +49,23 @@ export default function PosPageClient({ categories, menuItems, initialOrders }: 
     setAllOrders(freshOrders);
   };
   
-  const handleOrderStatusUpdate = (orderId: string, status: Order['status']) => {
+  const handleOrderStatusUpdate = (orderId: string, status: Order['status'], paymentMethod?: PaymentMethod) => {
     setAllOrders(prevOrders => 
-      prevOrders.map(order => 
-        order.id === orderId ? { ...order, status } : order
-      )
+      prevOrders.map(order => {
+        if (order.id === orderId) {
+          const updatedOrder = { ...order, status };
+          if (paymentMethod) {
+            updatedOrder.paymentMethod = paymentMethod;
+          }
+          return updatedOrder;
+        }
+        return order;
+      })
     );
     // After an update, refresh from DB to ensure consistency
     refreshOrders();
   };
+
 
   const dineInOrders = allOrders.filter(o => o.orderType === 'Dine-In' && o.status === 'Pending');
   

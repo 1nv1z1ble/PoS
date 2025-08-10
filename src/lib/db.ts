@@ -3,7 +3,7 @@
 'use server';
 
 import { Pool } from 'pg';
-import type { CategoryFromDB, MenuItem, Order, OrderStatus } from './types';
+import type { CategoryFromDB, MenuItem, Order, OrderStatus, PaymentMethod } from './types';
 import { UtensilsCrossed, CupSoda, CakeSlice, Flame, Fish, Sparkles } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -87,6 +87,7 @@ export async function getOrders(): Promise<Order[]> {
           o.status,
           o.total,
           o.method AS order_type,
+          o.payment,
           o.createdat,
           o.address,
           c.name AS customer_name,
@@ -110,6 +111,10 @@ export async function getOrders(): Promise<Order[]> {
   return rows.map(row => {
     const orderTypeString = (row.order_type || 'dine_in');
     const orderType = orderTypeString.replace(/_/g, '-').split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('-') as Order['orderType'];
+    
+    const paymentMethodString = row.payment || 'Not Paid';
+    const paymentMethod = paymentMethodString.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') as PaymentMethod;
+
     const status = (row.status.charAt(0).toUpperCase() + row.status.slice(1)) as OrderStatus;
 
     return {
@@ -120,6 +125,7 @@ export async function getOrders(): Promise<Order[]> {
       total: parseFloat(row.total),
       status: status,
       orderType: orderType,
+      paymentMethod: paymentMethod,
       createdAt: new Date(row.createdat),
       address: row.address,
       customerName: row.customer_name,
@@ -136,13 +142,11 @@ export async function addOrder(order: Order) {
     await client.query('BEGIN');
     
     let customerId = null;
-    if (order.orderType === 'Delivery' && order.customerPhone) {
-        // Check if customer exists
+    if (order.customerPhone) {
         const customerRes = await client.query('SELECT id FROM customer WHERE phone = $1', [order.customerPhone]);
         if (customerRes.rows.length > 0) {
             customerId = customerRes.rows[0].id;
         } else {
-            // Create new customer
             const newCustomerRes = await client.query(
                 'INSERT INTO customer (name, phone) VALUES ($1, $2) RETURNING id',
                 [order.customerName, order.customerPhone]
@@ -151,26 +155,26 @@ export async function addOrder(order: Order) {
         }
     }
     
-    // Insert into orders table
     const orderInsertQuery = `
-      INSERT INTO orders (restaurantid, status, total, specialinstructions, method, address, customerid)
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
-      RETURNING id, createdat, display_order_number;
+      INSERT INTO orders (restaurantid, status, total, specialinstructions, method, address, customerid, payment)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      RETURNING id, createdat, display_order_number, payment;
     `;
     const orderValues = [
       '8ec973d5-3f7a-43c1-82a6-a7b22241b61a', // restaurantid
-      order.status,
+      order.status.toLowerCase(),
       order.total,
       order.comment,
-      order.orderType,
+      order.orderType.toLowerCase().replace('-', '_'),
       order.orderType === 'Delivery' ? order.address : null,
       customerId,
+      order.paymentMethod,
     ];
     const orderResult = await client.query(orderInsertQuery, orderValues);
     const newOrderId = orderResult.rows[0].id;
     const displayOrderNumber = orderResult.rows[0].display_order_number;
+    const paymentMethod = orderResult.rows[0].payment;
 
-    // Insert into orderitems table
     const itemInsertQuery = `
       INSERT INTO orderitems (orderid, menuitemid, quantity)
       VALUES ($1, $2, $3);
@@ -187,6 +191,7 @@ export async function addOrder(order: Order) {
         id: newOrderId,
         displayOrderNumber: displayOrderNumber,
         createdat: orderResult.rows[0].createdat,
+        paymentMethod: paymentMethod
     };
     
     return createdOrder;
@@ -206,4 +211,9 @@ export async function setOrderStatus(orderId: string, status: 'pending' | 'compl
     await pool.query(query, [status, orderId]);
 }
 
+export async function updatePaymentMethod(orderId: string, paymentMethod: PaymentMethod) {
+    const pool = getPool();
+    const query = `UPDATE orders SET payment = $1 WHERE id = $2`;
+    await pool.query(query, [paymentMethod, orderId]);
+}
     

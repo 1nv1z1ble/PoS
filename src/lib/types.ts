@@ -35,7 +35,7 @@ export type DiscountType = 'percentage' | 'fixed';
 
 export type OrderType = 'Dine-In' | 'Collection' | 'Delivery';
 
-export type PaymentMethod = 'Cash' | 'Card';
+export type PaymentMethod = 'Cash' | 'Card' | 'Not Paid';
 
 export type OrderStatus = 'Pending' | 'Completed' | 'Cancelled' | 'Ready' | 'Accepted' | 'Rejected';
 

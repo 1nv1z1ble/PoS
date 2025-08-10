@@ -7,7 +7,7 @@ import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Plus, Minus, Trash2, ShoppingCart, Percent, PoundSterling, X, Pencil, Ticket, Utensils, Truck, ShoppingBag, CreditCard, Banknote, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { Plus, Minus, Trash2, ShoppingCart, Percent, PoundSterling, X, Pencil, Ticket, Utensils, Truck, ShoppingBag, CreditCard, Banknote, CheckCircle, XCircle, Loader2, FileX2 } from 'lucide-react';
 import type { CartItem, Order, OrderType, DiscountType, PaymentMethod } from '@/lib/types';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
@@ -87,8 +87,8 @@ export default function Cart({ onOrderPlaced }: CartProps) {
         paymentMethod: paymentMethod,
         address: selectedOrderType === 'Delivery' ? `${address}, ${postcode}` : undefined,
         deliveryFee: deliveryFee,
-        customerName: selectedOrderType === 'Delivery' ? customerName : undefined,
-        customerPhone: selectedOrderType === 'Delivery' ? customerPhone : undefined,
+        customerName: customerName,
+        customerPhone: customerPhone,
     };
 
     const result = await createOrder(newOrder);
@@ -157,8 +157,10 @@ export default function Cart({ onOrderPlaced }: CartProps) {
   const handlePaymentMethodSelect = (paymentMethod: PaymentMethod) => {
     if (paymentMethod === 'Cash') {
       setCheckoutStep('cashPayment');
-    } else {
+    } else if (paymentMethod === 'Card') {
       setCheckoutStep('cardPayment');
+    } else if (paymentMethod === 'Not Paid') {
+        handleCheckout('Not Paid');
     }
   }
   
@@ -313,20 +315,27 @@ export default function Cart({ onOrderPlaced }: CartProps) {
                 </>
             );
         case 'paymentMethod':
+            const gridCols = selectedOrderType === 'Dine-In' ? 'grid-cols-3' : 'grid-cols-2';
             return (
                 <>
                     <DialogHeader>
                         <DialogTitle>Select Payment Method</DialogTitle>
                     </DialogHeader>
-                    <div className="grid grid-cols-2 gap-4 py-4">
-                    <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handlePaymentMethodSelect('Cash')}>
-                        <Banknote className="h-8 w-8" />
-                        Cash
-                    </Button>
-                    <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handlePaymentMethodSelect('Card')}>
-                        <CreditCard className="h-8 w-8" />
-                        Card
-                    </Button>
+                    <div className={`grid ${gridCols} gap-4 py-4`}>
+                        <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handlePaymentMethodSelect('Cash')}>
+                            <Banknote className="h-8 w-8" />
+                            Cash
+                        </Button>
+                        <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handlePaymentMethodSelect('Card')}>
+                            <CreditCard className="h-8 w-8" />
+                            Card
+                        </Button>
+                         {selectedOrderType === 'Dine-In' && (
+                            <Button variant="outline" className="h-24 flex-col gap-2 border-destructive/50 text-destructive hover:bg-destructive/10" onClick={() => handlePaymentMethodSelect('Not Paid')}>
+                                <FileX2 className="h-8 w-8" />
+                                Not Paid
+                            </Button>
+                         )}
                     </div>
                     <DialogFooter>
                         <Button variant="ghost" onClick={() => setCheckoutStep(selectedOrderType === 'Delivery' ? 'deliveryAddress' : 'orderType')}>Back</Button>

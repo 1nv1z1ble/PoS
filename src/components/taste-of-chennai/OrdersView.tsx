@@ -1,12 +1,12 @@
 
 "use client";
 import React from 'react';
-import type { Order, OrderStatus } from '@/lib/types';
+import type { Order, OrderStatus, PaymentMethod } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Utensils, ShoppingBag, Truck, Check, X, Hourglass, CheckCircle, User, Phone, Home } from 'lucide-react';
+import { Utensils, ShoppingBag, Truck, Check, X, Hourglass, CheckCircle, User, Phone, Home, FileX2, Banknote, CreditCard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { updateOrderStatus } from '@/lib/actions';
+import { updateOrderStatus, updateOrderPaymentMethod } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import CompletedOrdersView from './CompletedOrdersView';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -15,7 +15,7 @@ import { Separator } from '../ui/separator';
 
 interface OrdersViewProps {
   orders: Order[];
-  onStatusUpdate: (orderId: string, status: OrderStatus) => void;
+  onStatusUpdate: (orderId: string, status: OrderStatus, paymentMethod?: PaymentMethod) => void;
   newOrderId: string | null;
 }
 
@@ -45,6 +45,23 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
             });
         }
     };
+
+    const handleUpdatePayment = async (orderId: string, paymentMethod: PaymentMethod) => {
+        const result = await updateOrderPaymentMethod(orderId, paymentMethod);
+        if(result.success) {
+            onStatusUpdate(orderId, 'Pending', paymentMethod);
+             toast({
+                title: 'Payment Updated',
+                description: `Order #${orderId.slice(-6)} marked as ${paymentMethod}.`,
+            });
+        } else {
+             toast({
+                title: 'Update Failed',
+                description: result.error,
+                variant: 'destructive',
+            });
+        }
+    }
     
     return (
     <ScrollArea className="h-full">
@@ -58,6 +75,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
               {orders.map(order => {
                 const Icon = orderTypeIcons[order.orderType] || Hourglass;
                 const isNewCollectionOrder = newOrderId === order.id;
+                const isNotPaid = order.paymentMethod === 'Not Paid';
 
                 const renderActionButtons = () => {
                     if (order.orderType === 'Collection' && order.status === 'Pending') {
@@ -84,7 +102,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                             <Button size="icon" className="bg-yellow-400 hover:bg-yellow-500 text-black" onClick={(e) => handleUpdateStatus(e, order.id, 'Ready')} disabled={order.status === 'Ready'}>
                               <Hourglass className="h-5 w-5" />
                             </Button>
-                            <Button size="icon" className="bg-green-500 hover:bg-green-600 text-white" onClick={(e) => handleUpdateStatus(e, order.id, 'Completed')} disabled={order.status !== 'Ready'}>
+                            <Button size="icon" className="bg-green-500 hover:bg-green-600 text-white" onClick={(e) => handleUpdateStatus(e, order.id, 'Completed')} disabled={order.status !== 'Ready' || isNotPaid}>
                               <CheckCircle className="h-5 w-5" />
                             </Button>
                         </div>
@@ -98,7 +116,8 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                   <Dialog key={order.id}>
                     <div className={cn(
                         "flex items-center gap-2 bg-card border rounded-lg p-2 transition-all duration-300",
-                        isNewCollectionOrder && "animate-flash-red-glow"
+                        isNewCollectionOrder && "animate-flash-red-glow",
+                        isNotPaid && "animate-flash-black-glow"
                         )}>
                       <DialogTrigger asChild>
                         <div className="flex-1 p-2 rounded-lg hover:bg-muted/50 cursor-pointer">
@@ -108,6 +127,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                                 <p className="font-bold text-lg">Order #{order.displayOrderNumber}</p>
                                 <p className="text-sm text-muted-foreground">
                                     {order.orderType} - {new Date(order.createdAt).toLocaleTimeString()} - <span className="font-bold">{order.status}</span>
+                                    {isNotPaid && <span className="font-bold text-destructive"> - NOT PAID</span>}
                                 </p>
                                 </div>
                             </div>
@@ -144,6 +164,21 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                                 </ul>
                                 <p className="text-right font-bold mt-2 text-base border-t pt-2">Total: £{order.total.toFixed(2)}</p>
                             </div>
+
+                            {isNotPaid && (
+                                <div>
+                                    <Separator className="my-4" />
+                                    <h4 className="font-semibold mb-2">Update Payment</h4>
+                                    <div className="flex gap-2">
+                                        <Button className="w-full" onClick={() => handleUpdatePayment(order.id, 'Cash')}>
+                                            <Banknote className="mr-2 h-4 w-4" /> Pay with Cash
+                                        </Button>
+                                        <Button className="w-full" onClick={() => handleUpdatePayment(order.id, 'Card')}>
+                                            <CreditCard className="mr-2 h-4 w-4" /> Pay with Card
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
                        </div>
                     </DialogContent>
                   </Dialog>
