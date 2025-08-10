@@ -3,7 +3,7 @@
 'use server';
 
 import { Pool } from 'pg';
-import type { CategoryFromDB, MenuItem, Order, OrderStatus, PaymentMethod } from './types';
+import type { CategoryFromDB, MenuItem, Order, OrderStatus, PaymentMethod, Table } from './types';
 import { UtensilsCrossed, CupSoda, CakeSlice, Flame, Fish, Sparkles } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -90,6 +90,7 @@ export async function getOrders(): Promise<Order[]> {
           o.payment,
           o.createdat,
           o.address,
+          o.table_number,
           c.name AS customer_name,
           c.phone AS customer_phone,
           json_agg(json_build_object(
@@ -130,6 +131,7 @@ export async function getOrders(): Promise<Order[]> {
       address: row.address,
       customerName: row.customer_name,
       customerPhone: row.customer_phone,
+      tableNumber: row.table_number,
     };
   });
 }
@@ -217,3 +219,37 @@ export async function updatePaymentMethod(orderId: string, paymentMethod: Paymen
     await pool.query(query, [paymentMethod, orderId]);
 }
     
+export async function getTables(): Promise<Table[]> {
+    const pool = getPool();
+    const res = await pool.query('SELECT id, table_number, x, y, shape FROM tables ORDER BY table_number');
+    return res.rows.map(row => ({
+        id: String(row.id),
+        tableNumber: row.table_number,
+        x: row.x,
+        y: row.y,
+        shape: row.shape,
+    }));
+}
+
+export async function updateTableLayout(tables: Table[]) {
+    const pool = getPool();
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        for (const table of tables) {
+            const query = `
+                INSERT INTO tables (id, table_number, x, y, shape)
+                VALUES ($1, $2, $3, $4, $5)
+                ON CONFLICT (id) DO UPDATE
+                SET x = $3, y = $4;
+            `;
+            await client.query(query, [table.id, table.tableNumber, table.x, table.y, table.shape]);
+        }
+        await client.query('COMMIT');
+    } catch (e) {
+        await client.query('ROLLBACK');
+        throw e;
+    } finally {
+        client.release();
+    }
+}

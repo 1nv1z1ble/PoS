@@ -3,23 +3,25 @@
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
-import type { CategoryFromDB, MenuItem, Order, OrderType, PaymentMethod } from '@/lib/types';
+import type { CategoryFromDB, MenuItem, Order, OrderType, PaymentMethod, Table } from '@/lib/types';
 import { useView } from '@/contexts/ViewContext';
 import FloatingNavBar from '@/components/taste-of-chennai/FloatingNavBar';
 import MenuView from '@/components/taste-of-chennai/MenuView';
 import OrdersView from '@/components/taste-of-chennai/OrdersView';
 import TablesView from '@/components/taste-of-chennai/TablesView';
-import { getOrders } from '@/lib/db';
+import { getOrders, getTables } from '@/lib/db';
 
 
 interface PosPageClientProps {
   categories: CategoryFromDB[];
   menuItems: MenuItem[];
   initialOrders: Order[];
+  initialTables: Table[];
 }
 
-export default function PosPageClient({ categories, menuItems, initialOrders }: PosPageClientProps) {
+export default function PosPageClient({ categories, menuItems, initialOrders, initialTables }: PosPageClientProps) {
   const [allOrders, setAllOrders] = useState<Order[]>(initialOrders);
+  const [tables, setTables] = useState<Table[]>(initialTables);
   const { currentView } = useView();
   const [newCollectionOrderId, setNewCollectionOrderId] = useState<string | null>(null);
   const prevOrderIds = useRef(new Set(initialOrders.map(o => o.id)));
@@ -49,6 +51,11 @@ export default function PosPageClient({ categories, menuItems, initialOrders }: 
     setAllOrders(freshOrders);
   };
   
+  const refreshTables = async () => {
+    const freshTables = await getTables();
+    setTables(freshTables);
+  }
+
   const handleOrderStatusUpdate = (orderId: string, status: Order['status'], paymentMethod?: PaymentMethod) => {
     setAllOrders(prevOrders => 
       prevOrders.map(order => {
@@ -80,7 +87,7 @@ export default function PosPageClient({ categories, menuItems, initialOrders }: 
       case 'orders':
         return <OrdersView orders={allOrders} onStatusUpdate={handleOrderStatusUpdate} newOrderId={newCollectionOrderId} />;
       case 'tables':
-        return <TablesView orders={dineInOrders} />;
+        return <TablesView orders={dineInOrders} tables={tables} onLayoutChange={refreshTables} />;
       default:
         return <MenuView 
           categories={categories} 

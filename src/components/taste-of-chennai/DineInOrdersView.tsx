@@ -37,7 +37,7 @@ export default function DineInOrdersView({ orders }: DineInOrdersViewProps) {
                         onClick={() => onSelectOrder(activeOrder === order.id ? null : order.id)}
                     >
                         <CardHeader className="p-4">
-                            <CardTitle>Table {order.table || order.displayOrderNumber}</CardTitle>
+                            <CardTitle>Table {order.tableNumber || order.displayOrderNumber}</CardTitle>
                             <CardDescription>
                                 Order #{order.displayOrderNumber} - {order.items.length} items
                             </CardDescription>
@@ -53,5 +53,3 @@ export default function DineInOrdersView({ orders }: DineInOrdersViewProps) {
     </ScrollArea>
   );
 }
-
-    

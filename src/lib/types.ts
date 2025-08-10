@@ -48,7 +48,7 @@ export type Order = {
     status: OrderStatus;
     orderType: OrderType;
     createdAt: Date;
-    table?: string;
+    tableNumber?: number;
     comment?: string;
     discount?: number;
     paymentMethod?: PaymentMethod;
@@ -60,4 +60,10 @@ export type Order = {
 
 export type View = 'menu' | 'orders' | 'tables';
 
-    
+export type Table = {
+    id: string;
+    tableNumber: number;
+    x: number;
+    y: number;
+    shape: 'square' | 'rectangle' | 'circle';
+}

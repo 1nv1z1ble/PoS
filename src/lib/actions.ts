@@ -2,8 +2,8 @@
 
 'use server';
 
-import type { Order, OrderStatus, PaymentMethod } from '@/lib/types';
-import { addOrder, setOrderStatus, updatePaymentMethod } from './db';
+import type { Order, OrderStatus, PaymentMethod, Table } from '@/lib/types';
+import { addOrder, setOrderStatus, updatePaymentMethod, updateTableLayout as dbUpdateTableLayout } from './db';
 
 export async function createOrder(order: Order) {
   try {
@@ -59,4 +59,13 @@ export async function updateOrderPaymentMethod(orderId: string, paymentMethod: P
     return { success: false, error: error.message || 'Failed to update payment method.' };
   }
 }
-    
+
+export async function updateTableLayout(tables: Table[]) {
+    try {
+        await dbUpdateTableLayout(tables);
+        return { success: true };
+    } catch (error: any) {
+        console.error('Failed to update table layout:', error);
+        return { success: false, error: error.message || 'Failed to update table layout.' };
+    }
+}
