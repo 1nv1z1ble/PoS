@@ -1,3 +1,4 @@
+
 import React from 'react';
 import type { MenuItem } from '@/lib/types';
 import MenuItemCard from './MenuItemCard';

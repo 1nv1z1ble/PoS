@@ -31,6 +31,11 @@ export default function MenuView({ categories, menuItems, onOrderPlaced, dineInO
 
     const currentCategoryInfo = categories.find(c => c.id === selectedCategory);
 
+    const filteredMenuItems = menuItems.filter(item => {
+        const matchesSearch = searchTerm.trim() === '' || item.name.toLowerCase().includes(searchTerm.toLowerCase());
+        return matchesSearch;
+    });
+
     return (
         <div className="flex h-full">
             <main className="flex-1 flex flex-col overflow-hidden">
@@ -55,7 +60,7 @@ export default function MenuView({ categories, menuItems, onOrderPlaced, dineInO
                                 {currentCategoryInfo?.name}
                             </h2>
                             <MenuList
-                                menuItems={menuItems}
+                                menuItems={filteredMenuItems}
                                 category={selectedCategory}
                                 searchTerm={searchTerm}
                             />
