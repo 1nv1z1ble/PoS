@@ -1,17 +1,16 @@
 
 "use client";
 import React, { useState } from 'react';
-import type { CartItem, Order, Table } from '@/lib/types';
+import type { CartItem, Order, Table, CategoryFromDB, MenuItem } from '@/lib/types';
 import SeatingMapView from './SeatingMapView';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Button } from '../ui/button';
-import { Plus, Minus, Trash2, CreditCard, Banknote, FileX2 } from 'lucide-react';
+import { Plus, Minus, Trash2, CreditCard, Banknote, FileX2, ArrowLeft, ShoppingCart } from 'lucide-react';
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '../ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Input } from '../ui/input';
 import { addTable, updateOrder, updateOrderStatus, updateOrderPaymentMethod } from '@/lib/actions';
-import { useToast } from '@/hooks/use-toast';
 import { useCart } from '@/contexts/CartContext';
 import Image from 'next/image';
 import { Separator } from '../ui/separator';
@@ -19,6 +18,8 @@ import Keypad from './Keypad';
 import StripePayment from './StripePayment';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import CategoryList from './CategoryList';
+import MenuList from './MenuList';
 
 interface AddTableForm {
   tableNumber: string;
@@ -29,24 +30,28 @@ interface AddTableForm {
 interface TablesViewProps {
   orders: Order[];
   tables: Table[];
+  categories: CategoryFromDB[];
+  menuItems: MenuItem[];
   onLayoutChange: () => void;
   onOrderUpdate: () => void;
 }
 
 type PaymentStep = 'none' | 'cashPayment' | 'cardPayment';
+type OrderDialogView = 'details' | 'menu';
 
-export default function TablesView({ orders, tables, onLayoutChange, onOrderUpdate }: TablesViewProps) {
+export default function TablesView({ orders, tables, categories, menuItems, onLayoutChange, onOrderUpdate }: TablesViewProps) {
   const [isEditMode, setIsEditMode] = useState(false);
   const [isAddDialogOpen, setAddDialogOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isOrderDialogOpen, setOrderDialogOpen] = useState(false);
+  const [orderDialogView, setOrderDialogView] = useState<OrderDialogView>('details');
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   const [addTableForm, setAddTableForm] = useState<AddTableForm>({
     tableNumber: '',
     shape: 'square',
     seats: '2',
   });
-  const { toast } = useToast();
   const { state: cartState, dispatch: cartDispatch } = useCart();
   
   const [paymentStep, setPaymentStep] = useState<PaymentStep>('none');
@@ -60,27 +65,12 @@ export default function TablesView({ orders, tables, onLayoutChange, onOrderUpda
     };
 
     if (isNaN(tableData.tableNumber) || tableData.tableNumber <= 0) {
-        toast({
-            title: "Invalid Table Number",
-            description: "Please enter a valid, positive number for the table.",
-            variant: "destructive",
-        });
         return;
     }
      if (isNaN(tableData.seats) || tableData.seats <= 0) {
-        toast({
-            title: "Invalid Seat Number",
-            description: "Please enter a valid, positive number for seats.",
-            variant: "destructive",
-        });
         return;
     }
     if (tables.some(t => t.tableNumber === tableData.tableNumber)) {
-        toast({
-            title: "Duplicate Table Number",
-            description: `A table with number ${tableData.tableNumber} already exists.`,
-            variant: "destructive",
-        });
         return;
     }
 
@@ -91,11 +81,6 @@ export default function TablesView({ orders, tables, onLayoutChange, onOrderUpda
         setAddTableForm({ tableNumber: '', shape: 'square', seats: '2' });
     } else {
         console.error("Failed to add table", result.error);
-        toast({
-            title: "Error Adding Table",
-            description: result.error || "An unexpected error occurred.",
-            variant: "destructive",
-        });
     }
   }
   
@@ -105,6 +90,7 @@ export default function TablesView({ orders, tables, onLayoutChange, onOrderUpda
           if (order) {
               setSelectedOrder(order);
               cartDispatch({ type: 'LOAD_CART', payload: order });
+              setOrderDialogView('details');
               setOrderDialogOpen(true);
           }
       }
@@ -116,6 +102,8 @@ export default function TablesView({ orders, tables, onLayoutChange, onOrderUpda
       setOrderDialogOpen(false);
       setPaymentStep('none');
       setCashGivenString('');
+      setOrderDialogView('details');
+      setSelectedCategory(null);
   }
   
   const handleUpdateOrder = async () => {
@@ -134,12 +122,6 @@ export default function TablesView({ orders, tables, onLayoutChange, onOrderUpda
       if(result.success) {
           onOrderUpdate();
           handleOrderDialogClose();
-      } else {
-          toast({
-              title: "Update Failed",
-              description: result.error || "Could not update the order.",
-              variant: "destructive"
-          });
       }
   }
   
@@ -149,12 +131,6 @@ export default function TablesView({ orders, tables, onLayoutChange, onOrderUpda
         if (result.success) {
             onOrderUpdate();
             handleOrderDialogClose();
-        } else {
-            toast({
-                title: 'Update Failed',
-                description: result.error,
-                variant: 'destructive',
-            });
         }
     };
     
@@ -167,12 +143,6 @@ export default function TablesView({ orders, tables, onLayoutChange, onOrderUpda
              if(selectedOrder) {
                 setSelectedOrder({...selectedOrder, paymentMethod: paymentMethod});
             }
-        } else {
-             toast({
-                title: 'Update Failed',
-                description: result.error,
-                variant: 'destructive',
-            });
         }
     }
     
@@ -253,6 +223,47 @@ export default function TablesView({ orders, tables, onLayoutChange, onOrderUpda
         />
       }
 
+      if (orderDialogView === 'menu') {
+        const currentCategoryInfo = categories.find(c => c.id === selectedCategory);
+        return (
+          <>
+            <DialogHeader>
+              <DialogTitle>Add Items to Order</DialogTitle>
+            </DialogHeader>
+             <div className="h-[60vh] flex flex-col">
+              {!selectedCategory ? (
+                <CategoryList categories={categories} onCategorySelect={setSelectedCategory} />
+              ) : (
+                <div>
+                  <Button
+                      onClick={() => setSelectedCategory(null)}
+                      variant="ghost"
+                      className="mb-4"
+                  >
+                      <ArrowLeft className="mr-2 h-4 w-4" />
+                      Back to Categories
+                  </Button>
+                  <h2 className="mb-6 font-headline text-3xl font-bold">
+                      {currentCategoryInfo?.name}
+                  </h2>
+                  <MenuList
+                      menuItems={menuItems}
+                      category={selectedCategory}
+                      searchTerm=""
+                  />
+                </div>
+              )}
+            </div>
+            <DialogFooter>
+                <Button variant="outline" onClick={() => setOrderDialogView('details')}>
+                    <ArrowLeft className="mr-2 h-4 w-4" /> Back to Order
+                </Button>
+            </DialogFooter>
+          </>
+        )
+      }
+
+
       return (
         <>
             <DialogHeader>
@@ -263,28 +274,41 @@ export default function TablesView({ orders, tables, onLayoutChange, onOrderUpda
             </DialogHeader>
             <div className="grid grid-cols-2 gap-6">
                 <div className="flex flex-col">
-                    <h3 className="mb-2 font-semibold">Current Items</h3>
+                    <div className="flex justify-between items-center mb-2">
+                      <h3 className="font-semibold">Current Items</h3>
+                      <Button size="sm" onClick={() => setOrderDialogView('menu')}>
+                        <Plus className="mr-2 h-4 w-4" /> Add Items
+                      </Button>
+                    </div>
                     <ScrollArea className="h-64 pr-4">
-                        <ul className="space-y-2">
-                        {cartState.items.map((item) => (
-                           <li key={item.id} className="flex items-center gap-3 text-sm">
-                                <Image src={item.image} alt={item.name} width={40} height={40} className="rounded-md" />
-                                <div className="flex-1">
-                                    <p className="font-semibold">{item.name}</p>
-                                    <p className="text-muted-foreground">£{item.price.toFixed(2)}</p>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                    <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => cartDispatch({ type: 'DECREMENT_QUANTITY', payload: item.id })}>
-                                        <Minus className="h-3 w-3" />
-                                    </Button>
-                                    <span className="w-5 text-center font-bold">{item.quantity}</span>
-                                    <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => cartDispatch({ type: 'INCREMENT_QUANTITY', payload: item.id })}>
-                                        <Plus className="h-3 w-3" />
-                                    </Button>
-                                </div>
-                           </li>
-                        ))}
-                        </ul>
+                        {cartState.items.length === 0 ? (
+                           <div className="flex flex-col items-center justify-center text-muted-foreground h-full">
+                                <ShoppingCart className="w-10 h-10 mb-2" />
+                                <p>This order is empty.</p>
+                                <p className="text-sm">Add items to get started.</p>
+                            </div>
+                        ) : (
+                            <ul className="space-y-2">
+                            {cartState.items.map((item) => (
+                               <li key={item.id} className="flex items-center gap-3 text-sm">
+                                    <Image src={item.image} alt={item.name} width={40} height={40} className="rounded-md" />
+                                    <div className="flex-1">
+                                        <p className="font-semibold">{item.name}</p>
+                                        <p className="text-muted-foreground">£{item.price.toFixed(2)}</p>
+                                    </div>
+                                    <div className="flex items-center gap-1">
+                                        <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => cartDispatch({ type: 'DECREMENT_QUANTITY', payload: item.id })}>
+                                            <Minus className="h-3 w-3" />
+                                        </Button>
+                                        <span className="w-5 text-center font-bold">{item.quantity}</span>
+                                        <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => cartDispatch({ type: 'INCREMENT_QUANTITY', payload: item.id })}>
+                                            <Plus className="h-3 w-3" />
+                                        </Button>
+                                    </div>
+                               </li>
+                            ))}
+                            </ul>
+                        )}
                     </ScrollArea>
                 </div>
                 <div className="space-y-4">
@@ -401,7 +425,8 @@ export default function TablesView({ orders, tables, onLayoutChange, onOrderUpda
          <Dialog open={isOrderDialogOpen} onOpenChange={(open) => { if (!open) handleOrderDialogClose()}}>
                 <DialogContent className={cn(
                     "transition-all duration-300", 
-                    paymentStep !== 'none' ? 'max-w-md' : 'max-w-3xl'
+                    paymentStep !== 'none' ? 'max-w-md' : 'max-w-3xl',
+                    orderDialogView === 'menu' && '!max-w-4xl'
                 )}>
                    {renderOrderDialogContent()}
                 </DialogContent>

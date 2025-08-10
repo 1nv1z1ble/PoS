@@ -84,7 +84,14 @@ export default function PosPageClient({ categories, menuItems, initialOrders, in
       case 'orders':
         return <OrdersView orders={allOrders} onStatusUpdate={handleOrderStatusUpdate} newOrderId={newCollectionOrderId} />;
       case 'tables':
-        return <TablesView orders={dineInOrders} tables={tables} onLayoutChange={refreshOrdersAndTables} onOrderUpdate={refreshOrdersAndTables} />;
+        return <TablesView 
+          orders={dineInOrders} 
+          tables={tables} 
+          categories={categories}
+          menuItems={menuItems}
+          onLayoutChange={refreshOrdersAndTables} 
+          onOrderUpdate={refreshOrdersAndTables} 
+        />;
       default:
         return <MenuView 
           categories={categories} 
