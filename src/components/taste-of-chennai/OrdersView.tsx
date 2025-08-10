@@ -1,10 +1,10 @@
 
 "use client";
-import React from 'react';
+import React, { useState } from 'react';
 import type { Order, OrderStatus, PaymentMethod } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Utensils, ShoppingBag, Truck, Check, X, Hourglass, CheckCircle, User, Phone, Home, FileX2, Banknote, CreditCard } from 'lucide-react';
+import { Utensils, ShoppingBag, Truck, Check, X, Hourglass, CheckCircle, User, Phone, Home, FileX2, Banknote, CreditCard, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { updateOrderStatus, updateOrderPaymentMethod } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
@@ -12,6 +12,10 @@ import CompletedOrdersView from './CompletedOrdersView';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { Separator } from '../ui/separator';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import Keypad from './Keypad';
+import StripePayment from './StripePayment';
 
 interface OrdersViewProps {
   orders: Order[];
@@ -25,8 +29,15 @@ const orderTypeIcons = {
   'Delivery': Truck,
 };
 
+type PaymentStep = 'none' | 'cashPayment' | 'cardPayment';
+
 function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Order[], onStatusUpdate: OrdersViewProps['onStatusUpdate'], newOrderId: string | null }) {
     const { toast } = useToast();
+    const [selectedOrderForPayment, setSelectedOrderForPayment] = useState<Order | null>(null);
+    const [paymentStep, setPaymentStep] = useState<PaymentStep>('none');
+    const [cashGivenString, setCashGivenString] = useState('');
+    const [isDialogOpen, setDialogOpen] = useState<{ [key: string]: boolean }>({});
+
 
     const handleUpdateStatus = async (e: React.MouseEvent<HTMLButtonElement>, orderId: string, status: OrderStatus) => {
         e.stopPropagation(); // Prevent dialog from opening
@@ -52,8 +63,10 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
             onStatusUpdate(orderId, 'Pending', paymentMethod);
              toast({
                 title: 'Payment Updated',
-                description: `Order #${orderId.slice(-6)} marked as ${paymentMethod}.`,
+                description: `Order #${orderId.slice(-6)} marked as Paid.`,
             });
+            resetPaymentFlow();
+            closeDialog(orderId);
         } else {
              toast({
                 title: 'Update Failed',
@@ -62,7 +75,153 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
             });
         }
     }
+
+    const resetPaymentFlow = () => {
+        setSelectedOrderForPayment(null);
+        setPaymentStep('none');
+        setCashGivenString('');
+    }
+
+    const handleOpenChange = (isOpen: boolean, orderId: string) => {
+        setDialogOpen(prev => ({...prev, [orderId]: isOpen}));
+        if (!isOpen) {
+            resetPaymentFlow();
+        }
+    }
     
+    const closeDialog = (orderId: string) => {
+        setDialogOpen(prev => ({...prev, [orderId]: false}));
+    }
+
+    const cashGiven = parseFloat(cashGivenString) || 0;
+  
+    const handleKeypadPress = (value: string) => {
+      if (value === '.') {
+        if (!cashGivenString.includes('.')) {
+          setCashGivenString(cashGivenString + '.');
+        }
+      } else {
+        setCashGivenString(cashGivenString + value);
+      }
+    }
+    
+    const handleKeypadDelete = () => {
+      setCashGivenString(str => str.slice(0, -1));
+    }
+  
+    const handleKeypadClear = () => {
+      setCashGivenString('');
+    }
+
+    const renderPaymentContent = (order: Order) => {
+      if (paymentStep === 'cashPayment') {
+        const changeToGive = cashGiven >= order.total ? cashGiven - order.total : 0;
+        return (
+            <div className="grid grid-cols-2 gap-4 pt-4">
+              <div className="col-span-2">
+                <DialogHeader>
+                    <DialogTitle>Cash Payment for Order #{order.displayOrderNumber}</DialogTitle>
+                </DialogHeader>
+              </div>
+              
+              <div className="space-y-4">
+                <div className="space-y-2 rounded-lg p-2 shadow-neumorphic-sm-inset">
+                    <Label>Amount Received</Label>
+                    <Input 
+                        readOnly
+                        value={`£${cashGivenString || '0.00'}`}
+                        className="text-2xl h-14 text-right font-bold bg-transparent border-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                    />
+                </div>
+                <div className="text-center bg-transparent p-4 rounded-lg">
+                    <p className="text-lg font-medium text-foreground/80">Change to give:</p>
+                    <p className="text-4xl font-bold text-primary">£{changeToGive.toFixed(2)}</p>
+                </div>
+                <div className="grid grid-cols-1 gap-2">
+                  <Button variant="ghost" onClick={resetPaymentFlow}>Back</Button>
+                  <Button 
+                        onClick={() => handleUpdatePayment(order.id, 'Cash')} 
+                        disabled={cashGiven < order.total}
+                        size="lg"
+                        className="h-16 text-lg"
+                    >
+                        Complete Payment
+                    </Button>
+                </div>
+              </div>
+
+              <Keypad
+                  onKeyPress={handleKeypadPress}
+                  onDelete={handleKeypadDelete}
+                  onClear={handleKeypadClear}
+                />
+            </div>
+        )
+      }
+
+      if (paymentStep === 'cardPayment') {
+        return <StripePayment 
+            amount={order.total} 
+            onSuccess={() => handleUpdatePayment(order.id, 'Card')}
+            onCancel={resetPaymentFlow}
+        />
+      }
+
+      return renderOrderDetails(order);
+    }
+    
+    const renderOrderDetails = (order: Order) => {
+        const isNotPaid = order.paymentMethod === 'Not Paid';
+        return (
+            <>
+                <DialogHeader>
+                    <DialogTitle>Order #{order.displayOrderNumber}</DialogTitle>
+                </DialogHeader>
+                <div className="border-t pt-4 space-y-4">
+                    {(order.customerName || order.customerPhone || order.address) && (
+                        <div>
+                            <h4 className="font-semibold mb-2">Customer Details</h4>
+                            <div className="text-sm space-y-1 text-muted-foreground">
+                                {order.customerName && <p className="flex items-center gap-2"><User className="h-4 w-4" /> {order.customerName}</p>}
+                                {order.customerPhone && <p className="flex items-center gap-2"><Phone className="h-4 w-4" /> {order.customerPhone}</p>}
+                                {order.orderType === 'Delivery' && order.address && <p className="flex items-center gap-2"><Home className="h-4 w-4" /> {order.address}</p>}
+                            </div>
+                            <Separator className="my-4" />
+                        </div>
+                    )}
+
+                    <div>
+                      <h4 className="font-semibold mb-2">Order Items</h4>
+                        <ul className="text-sm space-y-1">
+                        {order.items.map(item => (
+                            <li key={item.id} className="flex justify-between">
+                            <span>{item.quantity}x {item.name}</span>
+                            <span>£{(item.price * item.quantity).toFixed(2)}</span>
+                            </li>
+                        ))}
+                        </ul>
+                        <p className="text-right font-bold mt-2 text-base border-t pt-2">Total: £{order.total.toFixed(2)}</p>
+                    </div>
+
+                    {isNotPaid && (
+                        <div>
+                            <Separator className="my-4" />
+                            <h4 className="font-semibold mb-2">Update Payment</h4>
+                            <div className="flex gap-2">
+                                <Button className="w-full" onClick={() => setPaymentStep('cashPayment')}>
+                                    <Banknote className="mr-2 h-4 w-4" /> Pay with Cash
+                                </Button>
+                                <Button className="w-full" onClick={() => setPaymentStep('cardPayment')}>
+                                    <CreditCard className="mr-2 h-4 w-4" /> Pay with Card
+                                </Button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </>
+        )
+    }
+
     return (
     <ScrollArea className="h-full">
       <div className="p-1">
@@ -113,14 +272,14 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                 }
 
                 return (
-                  <Dialog key={order.id}>
+                  <Dialog key={order.id} open={isDialogOpen[order.id]} onOpenChange={(open) => handleOpenChange(open, order.id)}>
                     <div className={cn(
                         "flex items-center gap-2 bg-card border rounded-lg p-2 transition-all duration-300",
                         isNewCollectionOrder && "animate-flash-red-glow",
                         isNotPaid && "animate-flash-black-glow"
                         )}>
                       <DialogTrigger asChild>
-                        <div className="flex-1 p-2 rounded-lg hover:bg-muted/50 cursor-pointer">
+                        <div className="flex-1 p-2 rounded-lg hover:bg-muted/50 cursor-pointer" onClick={() => setSelectedOrderForPayment(order)}>
                             <div className="flex items-center gap-4 w-full">
                                 <Icon className="h-8 w-8 text-muted-foreground" />
                                 <div className="flex-1 text-left">
@@ -135,51 +294,10 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                       </DialogTrigger>
                       {renderActionButtons()}
                     </div>
-                    <DialogContent>
-                        <DialogHeader>
-                          <DialogTitle>Order #{order.displayOrderNumber}</DialogTitle>
-                        </DialogHeader>
-                        <div className="border-t pt-4 space-y-4">
-                            {(order.customerName || order.customerPhone || order.address) && (
-                                <div>
-                                    <h4 className="font-semibold mb-2">Customer Details</h4>
-                                    <div className="text-sm space-y-1 text-muted-foreground">
-                                        {order.customerName && <p className="flex items-center gap-2"><User className="h-4 w-4" /> {order.customerName}</p>}
-                                        {order.customerPhone && <p className="flex items-center gap-2"><Phone className="h-4 w-4" /> {order.customerPhone}</p>}
-                                        {order.orderType === 'Delivery' && order.address && <p className="flex items-center gap-2"><Home className="h-4 w-4" /> {order.address}</p>}
-                                    </div>
-                                    <Separator className="my-4" />
-                                </div>
-                            )}
-
-                            <div>
-                               <h4 className="font-semibold mb-2">Order Items</h4>
-                                <ul className="text-sm space-y-1">
-                                {order.items.map(item => (
-                                    <li key={item.id} className="flex justify-between">
-                                    <span>{item.quantity}x {item.name}</span>
-                                    <span>£{(item.price * item.quantity).toFixed(2)}</span>
-                                    </li>
-                                ))}
-                                </ul>
-                                <p className="text-right font-bold mt-2 text-base border-t pt-2">Total: £{order.total.toFixed(2)}</p>
-                            </div>
-
-                            {isNotPaid && (
-                                <div>
-                                    <Separator className="my-4" />
-                                    <h4 className="font-semibold mb-2">Update Payment</h4>
-                                    <div className="flex gap-2">
-                                        <Button className="w-full" onClick={() => handleUpdatePayment(order.id, 'Cash')}>
-                                            <Banknote className="mr-2 h-4 w-4" /> Pay with Cash
-                                        </Button>
-                                        <Button className="w-full" onClick={() => handleUpdatePayment(order.id, 'Card')}>
-                                            <CreditCard className="mr-2 h-4 w-4" /> Pay with Card
-                                        </Button>
-                                    </div>
-                                </div>
-                            )}
-                       </div>
+                    <DialogContent className={cn(
+                        paymentStep === 'cashPayment' && 'max-w-md'
+                    )}>
+                        {selectedOrderForPayment && selectedOrderForPayment.id === order.id && renderPaymentContent(order)}
                     </DialogContent>
                   </Dialog>
                 )
@@ -214,3 +332,5 @@ export default function OrdersView({ orders, onStatusUpdate, newOrderId }: Order
     </div>
   );
 }
+
+    
