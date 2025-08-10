@@ -120,7 +120,7 @@ export default function PosPageClient({ categories: initialCategories, menuItems
 
   return (
     <div className="flex flex-col h-screen bg-background">
-      <div className="flex-1 overflow-hidden">
+      <div className="flex-1 overflow-y-auto">
         {renderView()}
       </div>
       <FloatingNavBar isFlashing={!!newCollectionOrderId} />
