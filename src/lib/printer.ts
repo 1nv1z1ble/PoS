@@ -75,7 +75,10 @@ export async function printReceipt(state: CartState) {
         console.log('Requesting Bluetooth device...');
         const device = await navigator.bluetooth.requestDevice({
             acceptAllDevices: true,
-            optionalServices: ['000018f0-0000-1000-8000-00805f9b34fb'] // Generic Attribute Service, often needed
+            optionalServices: [
+                '000018f0-0000-1000-8000-00805f9b34fb', // Generic Attribute Service
+                '00001101-0000-1000-8000-00805f9b34fb'  // Serial Port Profile
+            ]
         });
         console.log('Device selected:', device.name);
 
@@ -87,22 +90,23 @@ export async function printReceipt(state: CartState) {
         console.log('Connected to GATT Server.');
 
         console.log('Getting Primary Service...');
-        // Standard service for serial port profile, but may vary.
-        // If this fails, you may need to find the specific service UUID for your printer.
+        // Try to find a service that we can write to.
         const services = await server.getPrimaryServices();
-        const service = services[0]; // Assume first service is correct
-        if (!service) {
-            throw new Error('Could not find a primary service.');
+        let writeCharacteristic: BluetoothRemoteGATTCharacteristic | null = null;
+
+        for (const service of services) {
+            const characteristics = await service.getCharacteristics();
+            const characteristic = characteristics.find(c => c.properties.write || c.properties.writeWithoutResponse);
+            if (characteristic) {
+                writeCharacteristic = characteristic;
+                console.log('Found writable characteristic:', writeCharacteristic.uuid, 'in service:', service.uuid);
+                break;
+            }
         }
-        console.log('Service found:', service.uuid);
         
-        console.log('Getting Characteristic...');
-        const characteristics = await service.getCharacteristics();
-        const characteristic = characteristics[0]; // Assume first characteristic is correct
-        if (!characteristic) {
-            throw new Error('Could not find a writable characteristic.');
+        if (!writeCharacteristic) {
+            throw new Error('Could not find a writable characteristic on any service.');
         }
-        console.log('Characteristic found:', characteristic.uuid);
 
         const receiptText = generateReceiptText(state);
         const encoder = new TextEncoder();
@@ -113,7 +117,7 @@ export async function printReceipt(state: CartState) {
         const chunkSize = 100; // 100 bytes per chunk
         for (let i = 0; i < data.length; i += chunkSize) {
             const chunk = data.slice(i, i + chunkSize);
-            await characteristic.writeValue(chunk);
+            await writeCharacteristic.writeValue(chunk);
             console.log(`Wrote chunk ${i / chunkSize + 1}`);
         }
         
