@@ -10,7 +10,7 @@ import { Plus, Minus, Trash2, CreditCard, Banknote, FileX2, ArrowLeft, ShoppingC
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '../ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Input } from '../ui/input';
-import { addTable, updateOrder, updateOrderStatus, updateOrderPaymentMethod } from '@/lib/actions';
+import { addTable, deleteOrder, updateOrder, updateOrderStatus, updateOrderPaymentMethod } from '@/lib/actions';
 import { useCart } from '@/contexts/CartContext';
 import Image from 'next/image';
 import { Separator } from '../ui/separator';
@@ -123,7 +123,8 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
       const result = await updateOrder(updatedOrderData);
       if(result.success) {
           onOrderUpdate();
-          handleOrderDialogClose();
+          setOrderDialogView('details');
+          setSelectedCategory(null);
           toast({ title: "Order Updated", description: `Items for table ${selectedOrder.tableNumber} have been updated.` });
       } else {
           toast({ title: "Error", description: "Failed to update order.", variant: "destructive" });
@@ -142,11 +143,13 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
     
     const handleCancelOrder = async () => {
         if (!selectedOrder) return;
-        const result = await updateOrderStatus(selectedOrder.id, 'Cancelled');
+        const result = await deleteOrder(selectedOrder.id);
         if (result.success) {
             onOrderUpdate();
             handleOrderDialogClose();
-            toast({ title: "Order Cancelled", description: `Order for table ${selectedOrder.tableNumber} has been cancelled.`, variant: "destructive" });
+            toast({ title: "Order Deleted", description: `Order for table ${selectedOrder.tableNumber} has been deleted.`, variant: "destructive" });
+        } else {
+            toast({ title: "Error", description: "Failed to delete order.", variant: "destructive" });
         }
     }
 
@@ -245,40 +248,90 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
         return (
           <>
             <DialogHeader>
-              <DialogTitle>Add Items to Order</DialogTitle>
-            </DialogHeader>
-             <ScrollArea className="h-[60vh]">
-                <div className="p-1">
-                  {!selectedCategory ? (
-                    <CategoryList categories={categories} onCategorySelect={setSelectedCategory} />
-                  ) : (
-                    <div>
-                      <Button
-                          onClick={() => setSelectedCategory(null)}
-                          variant="ghost"
-                          className="mb-4"
-                      >
-                          <ArrowLeft className="mr-2 h-4 w-4" />
-                          Back to Categories
-                      </Button>
-                      <h2 className="mb-6 font-headline text-3xl font-bold">
-                          {currentCategoryInfo?.name}
-                      </h2>
-                      <MenuList
-                          menuItems={menuItems}
-                          category={selectedCategory}
-                          searchTerm=""
-                      />
-                    </div>
-                  )}
+                <div className="flex justify-between items-center">
+                    <DialogTitle>Add Items to Order</DialogTitle>
+                    <Button variant="outline" onClick={() => {
+                        setOrderDialogView('details');
+                        setSelectedCategory(null);
+                    }}>
+                        <ArrowLeft className="mr-2 h-4 w-4" /> Back to Order
+                    </Button>
                 </div>
-            </ScrollArea>
-            <DialogFooter className="justify-between">
-                <Button variant="outline" onClick={() => setOrderDialogView('details')}>
-                    <ArrowLeft className="mr-2 h-4 w-4" /> Back to Order
-                </Button>
-                 <Button onClick={handleUpdateOrder}>Update Items in Order</Button>
-            </DialogFooter>
+            </DialogHeader>
+             <div className="grid grid-cols-3 gap-4 h-[60vh]">
+                <ScrollArea className="col-span-2">
+                    <div className="p-1 pr-4">
+                      {!selectedCategory ? (
+                        <div className="space-y-6">
+                            {categories.map(category => (
+                                <div key={category.id}>
+                                    <h3 className="text-xl font-bold mb-4">{category.name}</h3>
+                                    <MenuList 
+                                        menuItems={menuItems}
+                                        category={category.id}
+                                        searchTerm=""
+                                    />
+                                </div>
+                            ))}
+                        </div>
+                      ) : (
+                        <div>
+                          <Button
+                              onClick={() => setSelectedCategory(null)}
+                              variant="ghost"
+                              className="mb-4"
+                          >
+                              <ArrowLeft className="mr-2 h-4 w-4" />
+                              Back to Categories
+                          </Button>
+                          <h2 className="mb-6 font-headline text-3xl font-bold">
+                              {currentCategoryInfo?.name}
+                          </h2>
+                          <MenuList
+                              menuItems={menuItems}
+                              category={selectedCategory}
+                              searchTerm=""
+                          />
+                        </div>
+                      )}
+                    </div>
+                </ScrollArea>
+                <div className="col-span-1 border-l pl-4">
+                    <h3 className="font-semibold mb-2">Current Items</h3>
+                    <ScrollArea className="h-[calc(60vh-100px)]">
+                        {cartState.items.length === 0 ? (
+                           <div className="flex flex-col items-center justify-center text-muted-foreground h-full">
+                                <ShoppingCart className="w-10 h-10 mb-2" />
+                                <p>No items selected.</p>
+                            </div>
+                        ) : (
+                            <ul className="space-y-2">
+                            {cartState.items.map((item) => (
+                               <li key={item.id} className="flex items-center gap-3 text-sm">
+                                    <Image src={item.image} alt={item.name} width={40} height={40} className="rounded-md" />
+                                    <div className="flex-1">
+                                        <p className="font-semibold">{item.name}</p>
+                                        <p className="text-muted-foreground">£{item.price.toFixed(2)}</p>
+                                    </div>
+                                    <div className="flex items-center gap-1">
+                                        <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => cartDispatch({ type: 'DECREMENT_QUANTITY', payload: item.id })}>
+                                            <Minus className="h-3 w-3" />
+                                        </Button>
+                                        <span className="w-5 text-center font-bold">{item.quantity}</span>
+                                        <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => cartDispatch({ type: 'INCREMENT_QUANTITY', payload: item.id })}>
+                                            <Plus className="h-3 w-3" />
+                                        </Button>
+                                    </div>
+                               </li>
+                            ))}
+                            </ul>
+                        )}
+                    </ScrollArea>
+                    <div className="mt-4">
+                         <Button onClick={handleUpdateOrder} className="w-full">Update Order Items</Button>
+                    </div>
+                </div>
+            </div>
           </>
         )
       }
@@ -442,7 +495,7 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
                 <DialogContent className={cn(
                     "transition-all duration-300", 
                     paymentStep !== 'none' ? 'max-w-md' : 'max-w-3xl',
-                    orderDialogView === 'menu' && '!max-w-4xl'
+                    orderDialogView === 'menu' && '!max-w-5xl'
                 )}>
                    {renderOrderDialogContent()}
                 </DialogContent>
@@ -450,5 +503,3 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
     </div>
   );
 }
-
-    

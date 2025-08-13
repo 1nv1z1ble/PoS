@@ -12,6 +12,7 @@ import {
     updatePaymentMethod, 
     updateTableLayout as dbUpdateTableLayout, 
     updateOrder as dbUpdateOrder,
+    deleteOrder as dbDeleteOrder,
     addCategory as dbAddCategory,
     updateCategory as dbUpdateCategory,
     deleteCategory as dbDeleteCategory,
@@ -125,6 +126,17 @@ export async function updateOrder(order: Order) {
         return { success: false, error: error.message || 'Failed to update order.' };
     }
 }
+
+export async function deleteOrder(orderId: string) {
+    try {
+        await dbDeleteOrder(orderId);
+        return { success: true };
+    } catch (error: any) {
+        console.error('Failed to delete order:', error);
+        return { success: false, error: error.message || 'Failed to delete order.' };
+    }
+}
+
 
 // Category Actions
 export async function addCategory(name: string) {

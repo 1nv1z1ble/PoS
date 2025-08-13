@@ -407,3 +407,19 @@ export async function updateOrder(order: Order) {
         client.release();
     }
 }
+
+export async function deleteOrder(orderId: string): Promise<void> {
+    const pool = getPool();
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        await client.query('DELETE FROM orderitems WHERE orderid = $1', [orderId]);
+        await client.query('DELETE FROM orders WHERE id = $1', [orderId]);
+        await client.query('COMMIT');
+    } catch (e) {
+        await client.query('ROLLBACK');
+        throw e;
+    } finally {
+        client.release();
+    }
+}
