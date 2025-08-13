@@ -32,6 +32,7 @@ import { createOrder } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import SeatingMapView from './SeatingMapView';
 import { getTables } from '@/lib/db';
+import { printReceipt } from '@/lib/printer';
 
 
 interface CartProps {
@@ -112,6 +113,14 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
 
     if (result.success && result.order) {
         onOrderPlaced(result.order);
+        
+        try {
+            await printReceipt(state);
+            toast({ title: 'Printing Receipt...', description: 'Sent to printer successfully.' });
+        } catch (error: any) {
+            toast({ title: 'Printing Failed', description: error.message || 'Could not connect to the printer.', variant: 'destructive' });
+        }
+        
         dispatch({ type: 'CLEAR_CART' });
         resetCheckout();
     } else {

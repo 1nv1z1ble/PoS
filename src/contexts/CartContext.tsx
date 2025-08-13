@@ -15,6 +15,8 @@ export interface CartState {
   discountValue: number;
   discountAmount: number;
   deliveryFee: number;
+  // This is a temporary property and should not be persisted
+  orderType?: OrderType;
 }
 
 type CartAction =
@@ -27,7 +29,9 @@ type CartAction =
   | { type: 'SET_COMMENT'; payload: string }
   | { type: 'SET_DISCOUNT'; payload: { value: number; type: DiscountType } }
   | { type: 'CLEAR_DISCOUNT' }
-  | { type: 'SET_DELIVERY_FEE'; payload: number };
+  | { type: 'SET_DELIVERY_FEE'; payload: number }
+  | { type: 'SET_ORDER_TYPE'; payload: OrderType };
+
 
 const initialState: CartState = {
   items: [],
@@ -116,6 +120,8 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
         const totals = calculateTotals(state.items, state.discountType, state.discountValue, action.payload);
         return { ...state, ...totals };
     }
+    case 'SET_ORDER_TYPE':
+        return { ...state, orderType: action.payload };
     default:
       return state;
   }

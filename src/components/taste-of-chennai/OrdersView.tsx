@@ -16,6 +16,8 @@ import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import Keypad from './Keypad';
 import StripePayment from './StripePayment';
+import { printReceipt } from '@/lib/printer';
+import type { CartState } from '@/contexts/CartContext';
 
 interface OrdersViewProps {
   orders: Order[];
@@ -39,11 +41,30 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
     const [isDialogOpen, setDialogOpen] = useState<{ [key: string]: boolean }>({});
 
 
-    const handleUpdateStatus = async (e: React.MouseEvent<HTMLButtonElement>, orderId: string, status: OrderStatus) => {
+    const handleUpdateStatus = async (e: React.MouseEvent<HTMLButtonElement>, order: Order, status: OrderStatus) => {
         e.stopPropagation(); // Prevent dialog from opening
-        const result = await updateOrderStatus(orderId, status);
+        const result = await updateOrderStatus(order.id, status);
         if (result.success) {
-            onStatusUpdate(orderId, status);
+            onStatusUpdate(order.id, status);
+            if (status === 'Accepted') {
+                try {
+                    // Reconstruct cart state from order for printing
+                    const cartStateForPrint: CartState = {
+                        items: order.items,
+                        subtotal: order.subtotal,
+                        total: order.total,
+                        comment: order.comment || '',
+                        discountType: 'fixed',
+                        discountValue: order.discount || 0,
+                        discountAmount: order.discount || 0,
+                        deliveryFee: order.deliveryFee || 0,
+                    };
+                    await printReceipt(cartStateForPrint);
+                    toast({ title: 'Printing Receipt...', description: 'Order accepted and sent to printer.' });
+                } catch (error: any) {
+                    toast({ title: 'Printing Failed', description: error.message || 'Could not connect to the printer.', variant: 'destructive' });
+                }
+            }
         } else {
             console.error(result.error);
         }
@@ -224,10 +245,10 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                     if (order.orderType === 'Collection' && order.status === 'Pending') {
                         return (
                              <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-2">
-                                <Button size="icon" variant="destructive" onClick={(e) => handleUpdateStatus(e, order.id, 'Rejected')}>
+                                <Button size="icon" variant="destructive" onClick={(e) => handleUpdateStatus(e, order, 'Rejected')}>
                                     <X className="h-5 w-5" />
                                 </Button>
-                                <Button size="icon" variant="default" onClick={(e) => handleUpdateStatus(e, order.id, 'Accepted')}>
+                                <Button size="icon" variant="default" onClick={(e) => handleUpdateStatus(e, order, 'Accepted')}>
                                     <Check className="h-5 w-5" />
                                 </Button>
                             </div>
@@ -241,11 +262,11 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                     if (order.status === 'Accepted' || order.status === 'Ready' || (order.orderType !== 'Collection' && order.status === 'Pending')) {
                       return (
                           <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-2">
-                            <Button size="sm" variant="destructive" onClick={(e) => handleUpdateStatus(e, order.id, 'Cancelled')}>Cancel</Button>
-                            <Button size="icon" className="bg-yellow-400 hover:bg-yellow-500 text-black" onClick={(e) => handleUpdateStatus(e, order.id, 'Ready')} disabled={order.status === 'Ready'}>
+                            <Button size="sm" variant="destructive" onClick={(e) => handleUpdateStatus(e, order, 'Cancelled')}>Cancel</Button>
+                            <Button size="icon" className="bg-yellow-400 hover:bg-yellow-500 text-black" onClick={(e) => handleUpdateStatus(e, order, 'Ready')} disabled={order.status === 'Ready'}>
                               <Hourglass className="h-5 w-5" />
                             </Button>
-                            <Button size="icon" className="bg-green-500 hover:bg-green-600 text-white" onClick={(e) => handleUpdateStatus(e, order.id, 'Completed')} disabled={order.status !== 'Ready' || isNotPaid}>
+                            <Button size="icon" className="bg-green-500 hover:bg-green-600 text-white" onClick={(e) => handleUpdateStatus(e, order, 'Completed')} disabled={order.status !== 'Ready' || isNotPaid}>
                               <CheckCircle className="h-5 w-5" />
                             </Button>
                         </div>
