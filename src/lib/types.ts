@@ -25,7 +25,7 @@ export type MenuItem = {
 
 export type CartItem = {
   id: string; // This is the menu item ID
-  cartItemId: string; // This is the unique ID for the cart item instance
+  cartItemId?: string; // This is the unique ID for the cart item instance
   name:string;
   price: number;
   quantity: number;

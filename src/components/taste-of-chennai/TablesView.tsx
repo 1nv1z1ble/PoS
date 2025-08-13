@@ -325,8 +325,8 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
                             </div>
                         ) : (
                             <ul className="space-y-2">
-                            {cartState.items.map((item) => (
-                               <li key={item.id} className="flex items-center gap-3 text-sm">
+                            {cartState.items.map((item, index) => (
+                               <li key={item.id + index} className="flex items-center gap-3 text-sm">
                                     <Image src={item.image} alt={item.name} width={40} height={40} className="rounded-md" />
                                     <div className="flex-1">
                                         <p className="font-semibold">{item.name}</p>
@@ -381,8 +381,8 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
                             </div>
                         ) : (
                             <ul className="space-y-2">
-                            {cartState.items.map((item) => (
-                               <li key={item.id} className="flex items-center gap-3 text-sm">
+                            {cartState.items.map((item, index) => (
+                               <li key={item.id + index} className="flex items-center gap-3 text-sm">
                                     <Image src={item.image} alt={item.name} width={40} height={40} className="rounded-md" />
                                     <div className="flex-1">
                                         <p className="font-semibold">{item.name}</p>

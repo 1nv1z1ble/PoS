@@ -203,6 +203,8 @@ export async function getOrders(): Promise<Order[]> {
     const paymentMethod = paymentMethodString.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') as PaymentMethod;
 
     const status = (row.status.charAt(0).toUpperCase() + row.status.slice(1)) as OrderStatus;
+    
+    const { mainComment, discount, deliveryFee } = parseOrderComment(row.order_comment);
 
     return {
       id: row.order_id,
@@ -215,7 +217,9 @@ export async function getOrders(): Promise<Order[]> {
       paymentMethod: paymentMethod,
       createdAt: new Date(row.createdat),
       address: row.address,
-      comment: row.order_comment,
+      comment: mainComment,
+      discount,
+      deliveryFee,
       customerName: row.customer_name,
       customerPhone: row.customer_phone,
       tableNumber: row.table_number,
@@ -237,8 +241,6 @@ async function getOrderById(orderId: string): Promise<Order> {
             o.address,
             o.table_number,
             o.specialinstructions,
-            o.discount,
-            o.delivery_fee,
             c.name AS customer_name,
             c.phone AS customer_phone,
             json_agg(json_build_object(
@@ -268,11 +270,12 @@ async function getOrderById(orderId: string): Promise<Order> {
     const status = (row.status.charAt(0).toUpperCase() + row.status.slice(1)) as OrderStatus;
 
     const subtotal = row.items.reduce((acc: number, item: any) => acc + (parseFloat(item.price) * item.quantity), 0);
+    const { mainComment, discount, deliveryFee } = parseOrderComment(row.specialinstructions);
     
     return {
       id: row.order_id,
       displayOrderNumber: row.display_order_number,
-      items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price), cartItemId: String(item.cartitemid) })),
+      items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price), cartItemId: String(item.cartitemid), comment: item.comment })),
       subtotal: subtotal,
       total: parseFloat(row.total),
       status: status,
@@ -281,12 +284,37 @@ async function getOrderById(orderId: string): Promise<Order> {
       createdAt: new Date(row.createdat),
       address: row.address,
       tableNumber: row.table_number,
-      comment: row.specialinstructions,
-      discount: parseFloat(row.discount || 0),
-      deliveryFee: parseFloat(row.delivery_fee || 0),
+      comment: mainComment,
+      discount,
+      deliveryFee,
       customerName: row.customer_name,
       customerPhone: row.customer_phone,
     };
+}
+
+function parseOrderComment(comment: string | undefined) {
+    const data = {
+        mainComment: '',
+        discount: 0,
+        deliveryFee: 0,
+    };
+    if (!comment) return data;
+
+    const parts = comment.split('|').map(p => p.trim());
+    const commentParts: string[] = [];
+
+    parts.forEach(part => {
+        if (part.startsWith('DISCOUNT:')) {
+            data.discount = parseFloat(part.replace('DISCOUNT: £', '')) || 0;
+        } else if (part.startsWith('DELIVERY:')) {
+            data.deliveryFee = parseFloat(part.replace('DELIVERY: £', '')) || 0;
+        } else {
+            commentParts.push(part);
+        }
+    });
+
+    data.mainComment = commentParts.join(' | ');
+    return data;
 }
 
 
@@ -312,8 +340,8 @@ export async function addOrder(order: Order) {
     }
     
     const orderInsertQuery = `
-      INSERT INTO orders (restaurantid, status, total, specialinstructions, method, address, customerid, payment, table_number, discount, delivery_fee)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+      INSERT INTO orders (restaurantid, status, total, specialinstructions, method, address, customerid, payment, table_number)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
       RETURNING id;
     `;
     const orderValues = [
@@ -326,8 +354,6 @@ export async function addOrder(order: Order) {
       customerId,
       order.paymentMethod,
       order.tableNumber,
-      order.discount,
-      order.deliveryFee
     ];
     const orderResult = await client.query(orderInsertQuery, orderValues);
     const newOrderId = orderResult.rows[0].id;
@@ -442,10 +468,10 @@ export async function updateOrder(order: Order): Promise<Order> {
         // Update the core order details
         const orderUpdateQuery = `
             UPDATE orders
-            SET total = $1, specialinstructions = $2, discount = $3
-            WHERE id = $4;
+            SET total = $1, specialinstructions = $2
+            WHERE id = $3;
         `;
-        await client.query(orderUpdateQuery, [order.total, order.comment, order.discount, order.id]);
+        await client.query(orderUpdateQuery, [order.total, order.comment, order.id]);
         
         // Delete existing order items for this order
         await client.query('DELETE FROM orderitems WHERE orderid = $1', [order.id]);

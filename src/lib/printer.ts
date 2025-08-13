@@ -26,6 +26,31 @@ function formatLine(left: string, right: string, width = 48): string {
     return left + ' '.repeat(spaces) + right + LINE_FEED;
 }
 
+function parseOrderComment(comment: string | undefined) {
+    const data = {
+        mainComment: '',
+        discount: 0,
+        deliveryFee: 0,
+    };
+    if (!comment) return data;
+
+    const parts = comment.split('|').map(p => p.trim());
+    const commentParts: string[] = [];
+
+    parts.forEach(part => {
+        if (part.startsWith('DISCOUNT:')) {
+            data.discount = parseFloat(part.replace('DISCOUNT: £', '')) || 0;
+        } else if (part.startsWith('DELIVERY:')) {
+            data.deliveryFee = parseFloat(part.replace('DELIVERY: £', '')) || 0;
+        } else {
+            commentParts.push(part);
+        }
+    });
+
+    data.mainComment = commentParts.join(' | ');
+    return data;
+}
+
 function generateReceiptText(order: Order): string {
     let receipt = '';
     
@@ -72,23 +97,24 @@ function generateReceiptText(order: Order): string {
     receipt += '-'.repeat(48) + LINE_FEED;
 
     // Order Comments
-    if (order.comment) {
+    const { mainComment, discount, deliveryFee } = parseOrderComment(order.comment);
+    if (mainComment) {
         receipt += ALIGN_LEFT;
         receipt += BOLD_ON;
         receipt += 'Order Notes:' + LINE_FEED;
         receipt += BOLD_OFF;
-        receipt += order.comment + LINE_FEED;
+        receipt += mainComment + LINE_FEED;
         receipt += '-'.repeat(48) + LINE_FEED;
     }
     
     // Totals
     receipt += ALIGN_RIGHT;
     receipt += formatLine('Subtotal:', `£${order.subtotal.toFixed(2)}`);
-    if (order.discount && order.discount > 0) {
-        receipt += formatLine('Discount:', `-£${order.discount.toFixed(2)}`);
+    if (discount > 0) {
+        receipt += formatLine('Discount:', `-£${discount.toFixed(2)}`);
     }
-     if (order.deliveryFee && order.deliveryFee > 0) {
-        receipt += formatLine('Delivery:', `£${order.deliveryFee.toFixed(2)}`);
+     if (deliveryFee > 0) {
+        receipt += formatLine('Delivery:', `£${deliveryFee.toFixed(2)}`);
     }
     receipt += BOLD_ON;
     receipt += DBL_HEIGHT_WIDTH_ON;

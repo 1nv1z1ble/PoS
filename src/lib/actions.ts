@@ -24,18 +24,16 @@ import {
 
 function generateOrderComment(order: Order): string {
     let mainComment = order.comment || '';
-    const itemComments = order.items
-        .filter(item => item.comment)
-        .map(item => `${item.quantity}x ${item.name}: ${item.comment}`)
-        .join('; ');
     
-    if (mainComment && itemComments) {
-        return `${mainComment} | Item Notes: ${itemComments}`;
+    // Add discount and delivery fee info to the main comment
+    if (order.discount && order.discount > 0) {
+        mainComment += ` | DISCOUNT: £${order.discount.toFixed(2)}`;
     }
-    if (itemComments) {
-        return `Item Notes: ${itemComments}`;
+    if (order.deliveryFee && order.deliveryFee > 0) {
+        mainComment += ` | DELIVERY: £${order.deliveryFee.toFixed(2)}`;
     }
-    return mainComment;
+
+    return mainComment.trim();
 }
 
 
@@ -60,20 +58,7 @@ export async function createOrder(order: Order) {
     
     const newOrderFromDb = await dbAddOrder(orderToSave);
     
-    const finalOrder: Order = {
-        ...order,
-        id: newOrderFromDb.id,
-        displayOrderNumber: newOrderFromDb.displayOrderNumber,
-        createdAt: newOrderFromDb.createdAt,
-        status: 'Pending',
-        paymentMethod: newOrderFromDb.paymentMethod,
-        items: newOrderFromDb.items,
-        total: newOrderFromDb.total,
-        subtotal: newOrderFromDb.subtotal,
-        comment: newOrderFromDb.comment,
-    };
-
-    return { success: true, order: finalOrder };
+    return { success: true, order: newOrderFromDb };
   } catch (error: any) {
     console.error('Failed to create order:', error);
     return { success: false, error: error.message || 'Failed to save order to the database.' };

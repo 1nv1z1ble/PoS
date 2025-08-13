@@ -471,7 +471,7 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
             </div>
             ) : (
             <ul className="space-y-4">
-                {items.map((item) => <CartItemRow key={item.cartItemId} item={item} />)}
+                {items.map((item, index) => <CartItemRow key={item.id + index} item={item} />)}
             </ul>
             )}
         </div>
@@ -599,14 +599,7 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
 
 function CartItemRow({ item }: { item: CartItem }) {
   const { dispatch } = useCart();
-  const [isCommentOpen, setCommentOpen] = useState(false);
-  const [comment, setComment] = useState(item.comment || '');
-
-  const handleSaveComment = () => {
-    dispatch({ type: 'SET_ITEM_COMMENT', payload: { cartItemId: item.cartItemId, comment } });
-    setCommentOpen(false);
-  }
-
+  
   return (
     <li className="flex items-start gap-3">
       <div className="relative aspect-square h-14 w-14 shrink-0 overflow-hidden rounded-md shadow-neumorphic-sm">
@@ -621,39 +614,17 @@ function CartItemRow({ item }: { item: CartItem }) {
       <div className="flex-1">
         <p className="font-semibold text-sm">{item.name}</p>
         <p className="text-muted-foreground text-xs">£{item.price.toFixed(2)}</p>
-        {item.comment && <p className="text-xs text-sky-600 mt-1 pl-2 border-l-2 border-sky-600">Note: {item.comment}</p>}
       </div>
       <div className="flex items-center gap-1.5">
-        <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => dispatch({ type: 'DECREMENT_QUANTITY', payload: item.cartItemId })}>
+        <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => dispatch({ type: 'DECREMENT_QUANTITY', payload: item.id })}>
           <Minus className="h-3 w-3" />
         </Button>
         <span className="w-5 text-center font-bold text-sm">{item.quantity}</span>
-        <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => dispatch({ type: 'INCREMENT_QUANTITY', payload: item.cartItemId })}>
+        <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => dispatch({ type: 'INCREMENT_QUANTITY', payload: item.id })}>
           <Plus className="h-3 w-3" />
         </Button>
         
-        <Dialog open={isCommentOpen} onOpenChange={setCommentOpen}>
-            <DialogTrigger asChild>
-                <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground">
-                    <Pencil className="h-3 w-3" />
-                </Button>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Add item comment</DialogTitle>
-                </DialogHeader>
-                <Textarea 
-                    placeholder="e.g. Extra spicy, no nuts..."
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
-                />
-                <DialogFooter>
-                    <Button variant="ghost" onClick={() => setCommentOpen(false)}>Cancel</Button>
-                    <Button onClick={handleSaveComment}>Save</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-        <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:bg-destructive/20 hover:text-destructive" onClick={() => dispatch({ type: 'REMOVE_ITEM', payload: item.cartItemId })}>
+        <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:bg-destructive/20 hover:text-destructive" onClick={() => dispatch({ type: 'REMOVE_ITEM', payload: item.id })}>
           <Trash2 className="h-3 w-3" />
         </Button>
       </div>
