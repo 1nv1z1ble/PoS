@@ -112,10 +112,11 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
     const result = await createOrder(newOrder);
 
     if (result.success && result.order) {
-        onOrderPlaced(result.order);
+        const finalOrder = result.order;
+        onOrderPlaced(finalOrder);
         
         try {
-            await printReceipt(state);
+            await printReceipt(finalOrder);
             toast({ title: 'Printing Receipt...', description: 'Sent to printer successfully.' });
         } catch (error: any) {
             toast({ title: 'Printing Failed', description: error.message || 'Could not connect to the printer.', variant: 'destructive' });
@@ -140,6 +141,7 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
 
   const handleOrderTypeSelect = (orderType: OrderType) => {
     setSelectedOrderType(orderType);
+    dispatch({ type: 'SET_ORDER_TYPE', payload: orderType });
     if (orderType === 'Delivery') {
       setCheckoutStep('deliveryAddress');
     } else if (orderType === 'Dine-In') {
@@ -212,6 +214,7 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
         setValidationResult(null);
         setSelectedTable(null);
         dispatch({type: 'SET_DELIVERY_FEE', payload: 0});
+        dispatch({ type: 'SET_ORDER_TYPE', payload: 'Dine-In' }); // Reset to default
     }, 300);
   }
   
@@ -621,3 +624,5 @@ function CartItemRow({ item }: { item: CartItem }) {
     </li>
   )
 }
+
+    

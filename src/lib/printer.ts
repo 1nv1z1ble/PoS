@@ -1,12 +1,11 @@
 
 "use client";
 
-import type { CartState } from '@/contexts/CartContext';
+import type { Order } from '@/lib/types';
 
 // Basic ESC/POS commands
 const ESC = '\x1B';
 const GS = '\x1D';
-const NUL = '\x00';
 
 const INIT_PRINTER = ESC + '@';
 const ALIGN_LEFT = ESC + 'a' + '\x00';
@@ -24,7 +23,7 @@ function formatLine(left: string, right: string, width = 48): string {
     return left + ' '.repeat(spaces) + right + LINE_FEED;
 }
 
-function generateReceiptText(state: CartState): string {
+function generateReceiptText(order: Order): string {
     let receipt = '';
     
     // Initialize
@@ -36,13 +35,13 @@ function generateReceiptText(state: CartState): string {
     receipt += 'Taste of Chennai' + LINE_FEED;
     receipt += DBL_HEIGHT_WIDTH_OFF;
 
-    let orderType = state.orderType || 'Dine-In';
+    let orderType = order.orderType;
     if (orderType === 'Collection') {
         orderType = 'Takeout' as any;
     }
     
     receipt += `Order Type: ${orderType}` + LINE_FEED;
-    receipt += new Date().toLocaleString() + LINE_FEED;
+    receipt += new Date(order.createdAt).toLocaleString() + LINE_FEED;
     receipt += '-'.repeat(48) + LINE_FEED;
     
     // Items
@@ -51,7 +50,7 @@ function generateReceiptText(state: CartState): string {
     receipt += formatLine('Item', 'Price');
     receipt += BOLD_OFF;
     
-    state.items.forEach(item => {
+    order.items.forEach(item => {
         const itemName = `${item.quantity}x ${item.name}`;
         const itemPrice = `£${(item.price * item.quantity).toFixed(2)}`;
         receipt += formatLine(itemName, itemPrice);
@@ -60,27 +59,27 @@ function generateReceiptText(state: CartState): string {
     receipt += '-'.repeat(48) + LINE_FEED;
 
     // Comments
-    if (state.comment) {
+    if (order.comment) {
         receipt += ALIGN_LEFT;
         receipt += BOLD_ON;
         receipt += 'Comments:' + LINE_FEED;
         receipt += BOLD_OFF;
-        receipt += state.comment + LINE_FEED;
+        receipt += order.comment + LINE_FEED;
         receipt += '-'.repeat(48) + LINE_FEED;
     }
     
     // Totals
     receipt += ALIGN_RIGHT;
-    receipt += formatLine('Subtotal:', `£${state.subtotal.toFixed(2)}`);
-    if (state.discountAmount > 0) {
-        receipt += formatLine('Discount:', `-£${state.discountAmount.toFixed(2)}`);
+    receipt += formatLine('Subtotal:', `£${order.subtotal.toFixed(2)}`);
+    if (order.discount && order.discount > 0) {
+        receipt += formatLine('Discount:', `-£${order.discount.toFixed(2)}`);
     }
-     if (state.deliveryFee > 0) {
-        receipt += formatLine('Delivery:', `£${state.deliveryFee.toFixed(2)}`);
+     if (order.deliveryFee && order.deliveryFee > 0) {
+        receipt += formatLine('Delivery:', `£${order.deliveryFee.toFixed(2)}`);
     }
     receipt += BOLD_ON;
     receipt += DBL_HEIGHT_WIDTH_ON;
-    receipt += formatLine('Total:', `£${state.total.toFixed(2)}`);
+    receipt += formatLine('Total:', `£${order.total.toFixed(2)}`);
     receipt += DBL_HEIGHT_WIDTH_OFF;
     receipt += BOLD_OFF;
     
@@ -96,7 +95,7 @@ function generateReceiptText(state: CartState): string {
     return receipt;
 }
 
-export async function printReceipt(state: CartState) {
+export async function printReceipt(order: Order) {
     if (typeof window === 'undefined' || !('bluetooth' in navigator)) {
         console.error('Web Bluetooth API is not available in this browser.');
         throw new Error('Web Bluetooth API is not available in this browser.');
@@ -152,7 +151,7 @@ export async function printReceipt(state: CartState) {
             throw new Error('Could not find a writable characteristic on any service.');
         }
 
-        const receiptText = generateReceiptText(state);
+        const receiptText = generateReceiptText(order);
         const encoder = new TextEncoder();
         const data = encoder.encode(receiptText);
 
@@ -173,3 +172,5 @@ export async function printReceipt(state: CartState) {
         throw error;
     }
 }
+
+    

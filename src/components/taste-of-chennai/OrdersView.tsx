@@ -17,7 +17,6 @@ import { Label } from '../ui/label';
 import Keypad from './Keypad';
 import StripePayment from './StripePayment';
 import { printReceipt } from '@/lib/printer';
-import type { CartState } from '@/contexts/CartContext';
 
 interface OrdersViewProps {
   orders: Order[];
@@ -48,18 +47,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
             onStatusUpdate(order.id, status);
             if (status === 'Accepted') {
                 try {
-                    // Reconstruct cart state from order for printing
-                    const cartStateForPrint: CartState = {
-                        items: order.items,
-                        subtotal: order.subtotal,
-                        total: order.total,
-                        comment: order.comment || '',
-                        discountType: 'fixed',
-                        discountValue: order.discount || 0,
-                        discountAmount: order.discount || 0,
-                        deliveryFee: order.deliveryFee || 0,
-                    };
-                    await printReceipt(cartStateForPrint);
+                    await printReceipt(order);
                     toast({ title: 'Printing Receipt...', description: 'Order accepted and sent to printer.' });
                 } catch (error: any) {
                     toast({ title: 'Printing Failed', description: error.message || 'Could not connect to the printer.', variant: 'destructive' });
@@ -336,3 +324,5 @@ export default function OrdersView({ orders, onStatusUpdate, newOrderId }: Order
     </div>
   );
 }
+
+    
