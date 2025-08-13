@@ -35,7 +35,13 @@ function generateReceiptText(state: CartState): string {
     receipt += DBL_HEIGHT_WIDTH_ON;
     receipt += 'Taste of Chennai' + LINE_FEED;
     receipt += DBL_HEIGHT_WIDTH_OFF;
-    receipt += `Order: ${state.orderType || 'Dine-In'}` + LINE_FEED;
+
+    let orderType = state.orderType || 'Dine-In';
+    if (orderType === 'Collection') {
+        orderType = 'Takeout' as any;
+    }
+    
+    receipt += `Order Type: ${orderType}` + LINE_FEED;
     receipt += new Date().toLocaleString() + LINE_FEED;
     receipt += '-'.repeat(48) + LINE_FEED;
     
@@ -52,6 +58,16 @@ function generateReceiptText(state: CartState): string {
     });
     
     receipt += '-'.repeat(48) + LINE_FEED;
+
+    // Comments
+    if (state.comment) {
+        receipt += ALIGN_LEFT;
+        receipt += BOLD_ON;
+        receipt += 'Comments:' + LINE_FEED;
+        receipt += BOLD_OFF;
+        receipt += state.comment + LINE_FEED;
+        receipt += '-'.repeat(48) + LINE_FEED;
+    }
     
     // Totals
     receipt += ALIGN_RIGHT;
