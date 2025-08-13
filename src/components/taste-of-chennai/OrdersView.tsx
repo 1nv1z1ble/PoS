@@ -302,9 +302,8 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
 
 
 export default function OrdersView({ orders, onStatusUpdate, newOrderId }: OrdersViewProps) {
-  const collectionAndDeliveryOrders = orders.filter(o => o.orderType === 'Collection' || o.orderType === 'Delivery');
-  const ongoingOrders = collectionAndDeliveryOrders.filter(o => o.status !== 'Completed' && o.status !== 'Cancelled' && o.status !== 'Rejected');
-  const completedOrders = collectionAndDeliveryOrders.filter(o => o.status === 'Completed' || o.status === 'Cancelled' || o.status === 'Rejected');
+  const ongoingOrders = orders.filter(o => o.status !== 'Completed' && o.status !== 'Cancelled' && o.status !== 'Rejected');
+  const completedOrders = orders.filter(o => o.status === 'Completed' || o.status === 'Cancelled' || o.status === 'Rejected');
 
   return (
     <div className="p-4 md:p-6 h-full flex flex-col">
@@ -324,5 +323,7 @@ export default function OrdersView({ orders, onStatusUpdate, newOrderId }: Order
     </div>
   );
 }
+
+    
 
     
