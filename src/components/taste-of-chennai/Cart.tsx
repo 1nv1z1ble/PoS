@@ -126,6 +126,11 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
         resetCheckout();
     } else {
         console.error("Failed to save order", result.error);
+        toast({
+            title: "Order Failed",
+            description: result.error || "There was a problem creating the order.",
+            variant: "destructive"
+        });
     }
   };
   
@@ -625,4 +630,3 @@ function CartItemRow({ item }: { item: CartItem }) {
   )
 }
 
-    
