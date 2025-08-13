@@ -6,7 +6,7 @@ import SeatingMapView from './SeatingMapView';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Button } from '../ui/button';
-import { Plus, Minus, Trash2, CreditCard, Banknote, FileX2, ArrowLeft, ShoppingCart } from 'lucide-react';
+import { Plus, Minus, Trash2, CreditCard, Banknote, FileX2, ArrowLeft, ShoppingCart, XCircle } from 'lucide-react';
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '../ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Input } from '../ui/input';
@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import CategoryList from './CategoryList';
 import MenuList from './MenuList';
+import { useToast } from '@/hooks/use-toast';
 
 interface AddTableForm {
   tableNumber: string;
@@ -46,6 +47,7 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
   const [isOrderDialogOpen, setOrderDialogOpen] = useState(false);
   const [orderDialogView, setOrderDialogView] = useState<OrderDialogView>('details');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const { toast } = useToast();
 
   const [addTableForm, setAddTableForm] = useState<AddTableForm>({
     tableNumber: '',
@@ -64,9 +66,11 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
     };
 
     if (isNaN(tableData.tableNumber) || tableData.tableNumber <= 0) {
+        toast({ title: "Invalid Table Number", description: "Please enter a valid number.", variant: "destructive" });
         return;
     }
     if (tables.some(t => t.tableNumber === tableData.tableNumber)) {
+        toast({ title: "Table Number Exists", description: "This table number is already in use.", variant: "destructive" });
         return;
     }
 
@@ -75,8 +79,10 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
         onLayoutChange();
         setAddDialogOpen(false);
         setAddTableForm({ tableNumber: '', shape: 'square', seats: '2' });
+        toast({ title: "Table Added!", description: `Table ${tableData.tableNumber} has been added.` });
     } else {
         console.error("Failed to add table", result.error);
+        toast({ title: "Error", description: "Failed to add the table.", variant: "destructive" });
     }
   }
   
@@ -118,6 +124,9 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
       if(result.success) {
           onOrderUpdate();
           handleOrderDialogClose();
+          toast({ title: "Order Updated", description: `Items for table ${selectedOrder.tableNumber} have been updated.` });
+      } else {
+          toast({ title: "Error", description: "Failed to update order.", variant: "destructive" });
       }
   }
   
@@ -127,9 +136,20 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
         if (result.success) {
             onOrderUpdate();
             handleOrderDialogClose();
+            toast({ title: "Order Completed", description: `Order for table ${selectedOrder.tableNumber} is now complete.` });
         }
     };
     
+    const handleCancelOrder = async () => {
+        if (!selectedOrder) return;
+        const result = await updateOrderStatus(selectedOrder.id, 'Cancelled');
+        if (result.success) {
+            onOrderUpdate();
+            handleOrderDialogClose();
+            toast({ title: "Order Cancelled", description: `Order for table ${selectedOrder.tableNumber} has been cancelled.`, variant: "destructive" });
+        }
+    }
+
     const handlePaymentUpdate = async (paymentMethod: 'Cash' | 'Card') => {
         if (!selectedOrder) return;
         const result = await updateOrderPaymentMethod(selectedOrder.id, paymentMethod);
@@ -139,6 +159,7 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
              if(selectedOrder) {
                 setSelectedOrder({...selectedOrder, paymentMethod: paymentMethod});
             }
+             toast({ title: "Payment Updated", description: `Payment for table ${selectedOrder.tableNumber} has been recorded.` });
         }
     }
     
@@ -252,10 +273,11 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
                   )}
                 </div>
             </ScrollArea>
-            <DialogFooter>
+            <DialogFooter className="justify-between">
                 <Button variant="outline" onClick={() => setOrderDialogView('details')}>
                     <ArrowLeft className="mr-2 h-4 w-4" /> Back to Order
                 </Button>
+                 <Button onClick={handleUpdateOrder}>Update Items in Order</Button>
             </DialogFooter>
           </>
         )
@@ -346,9 +368,9 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
                     )}
                 </div>
             </div>
-            <DialogFooter>
-                <DialogClose asChild><Button variant="ghost" onClick={handleOrderDialogClose}>Cancel</Button></DialogClose>
-                <Button onClick={handleUpdateOrder}>Update Items in Order</Button>
+            <DialogFooter className="justify-between sm:justify-between mt-4">
+                <Button variant="destructive" onClick={handleCancelOrder}><XCircle className="mr-2 h-4 w-4" /> Cancel Order</Button>
+                <DialogClose asChild><Button variant="ghost" onClick={handleOrderDialogClose}>Close</Button></DialogClose>
             </DialogFooter>
         </>
       )
@@ -428,3 +450,5 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
     </div>
   );
 }
+
+    
