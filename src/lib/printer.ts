@@ -16,25 +16,30 @@ const BOLD_ON = ESC + 'E' + '\x01';
 const BOLD_OFF = ESC + 'E' + '\x00';
 const DBL_HEIGHT_WIDTH_ON = GS + '!' + '\x11';
 const DBL_HEIGHT_WIDTH_OFF = GS + '!' + '\x00';
-const CUT_PAPER = GS + 'V' + '\x41' + NUL;
+const CUT_PAPER = GS + 'V' + '\x01';
 const LINE_FEED = '\n';
 
 function formatLine(left: string, right: string, width = 48): string {
     const spaces = Math.max(0, width - left.length - right.length);
-    return left + ' '.repeat(spaces) + LINE_FEED;
+    return left + ' '.repeat(spaces) + right + LINE_FEED;
 }
 
 function generateReceiptText(state: CartState): string {
     let receipt = '';
+    
+    // Initialize
     receipt += INIT_PRINTER;
+    
+    // Header
     receipt += ALIGN_CENTER;
     receipt += DBL_HEIGHT_WIDTH_ON;
     receipt += 'Taste of Chennai' + LINE_FEED;
     receipt += DBL_HEIGHT_WIDTH_OFF;
-    receipt += `Order Type: ${state.orderType || 'Dine-In'}` + LINE_FEED;
+    receipt += `Order: ${state.orderType || 'Dine-In'}` + LINE_FEED;
     receipt += new Date().toLocaleString() + LINE_FEED;
     receipt += '-'.repeat(48) + LINE_FEED;
     
+    // Items
     receipt += ALIGN_LEFT;
     receipt += BOLD_ON;
     receipt += formatLine('Item', 'Price');
@@ -48,18 +53,27 @@ function generateReceiptText(state: CartState): string {
     
     receipt += '-'.repeat(48) + LINE_FEED;
     
+    // Totals
     receipt += ALIGN_RIGHT;
-    receipt += BOLD_ON;
     receipt += formatLine('Subtotal:', `£${state.subtotal.toFixed(2)}`);
+    if (state.discountAmount > 0) {
+        receipt += formatLine('Discount:', `-£${state.discountAmount.toFixed(2)}`);
+    }
+     if (state.deliveryFee > 0) {
+        receipt += formatLine('Delivery:', `£${state.deliveryFee.toFixed(2)}`);
+    }
+    receipt += BOLD_ON;
     receipt += DBL_HEIGHT_WIDTH_ON;
     receipt += formatLine('Total:', `£${state.total.toFixed(2)}`);
     receipt += DBL_HEIGHT_WIDTH_OFF;
     receipt += BOLD_OFF;
     
+    // Footer
     receipt += ALIGN_CENTER;
-    receipt += LINE_FEED + LINE_FEED;
-    receipt += 'Thank you for your order!' + LINE_FEED;
-    receipt += 'Please come again.' + LINE_FEED;
+    receipt += LINE_FEED;
+    receipt += 'Thank you!' + LINE_FEED;
+    
+    // Cut paper
     receipt += LINE_FEED + LINE_FEED + LINE_FEED;
     receipt += CUT_PAPER;
 
@@ -101,7 +115,6 @@ export async function printReceipt(state: CartState) {
 
         let writeCharacteristic: BluetoothRemoteGATTCharacteristic | null = null;
 
-        // Iterate over all services to find a writable characteristic
         for (const service of services) {
             console.log('Inspecting service:', service.uuid);
             try {
@@ -111,7 +124,7 @@ export async function printReceipt(state: CartState) {
                 if (characteristic) {
                     writeCharacteristic = characteristic;
                     console.log('Found writable characteristic:', writeCharacteristic.uuid, 'in service:', service.uuid);
-                    break; // Stop once we find the first writable characteristic
+                    break;
                 }
             } catch (error) {
                 console.warn(`Could not get characteristics for service ${service.uuid}. Skipping.`, error);
@@ -128,13 +141,11 @@ export async function printReceipt(state: CartState) {
         const data = encoder.encode(receiptText);
 
         console.log('Writing data to characteristic...');
-        // Writing data in chunks to avoid size limits
-        const chunkSize = 100; // 100 bytes per chunk
+        const chunkSize = 100;
         for (let i = 0; i < data.length; i += chunkSize) {
             const chunk = data.slice(i, i + chunkSize);
             await writeCharacteristic.writeValueWithoutResponse(chunk);
-            console.log(`Wrote chunk ${i / chunkSize + 1}`);
-            // A small delay might be needed for some printers
+            console.log(`Wrote chunk ${Math.floor(i / chunkSize) + 1} of ${Math.ceil(data.length/chunkSize)}`);
             await new Promise(resolve => setTimeout(resolve, 20));
         }
         
