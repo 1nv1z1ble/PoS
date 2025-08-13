@@ -122,7 +122,7 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
   const handleUpdateOrder = async () => {
       if (!selectedOrder) return;
       
-      const updatedOrderData = {
+      const updatedOrderData: Order = {
           ...selectedOrder,
           items: cartState.items,
           subtotal: cartState.subtotal,
@@ -132,11 +132,19 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
       };
 
       const result = await updateOrder(updatedOrderData);
-      if(result.success) {
+      if(result.success && result.order) {
           onOrderUpdate();
           setOrderDialogView('details');
           setSelectedCategory(null);
           toast({ title: "Order Updated", description: `Items for table ${selectedOrder.tableNumber} have been updated.` });
+          
+          try {
+            await printReceipt(result.order);
+            toast({ title: "Printing Updated Order...", description: "Sent to printer successfully."});
+          } catch (error: any) {
+            toast({ title: "Printing Failed", description: error.message || "Could not connect to the printer.", variant: "destructive" });
+          }
+
       } else {
           toast({ title: "Error", description: "Failed to update order.", variant: "destructive" });
       }

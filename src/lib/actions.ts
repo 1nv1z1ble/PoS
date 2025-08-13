@@ -44,9 +44,12 @@ export async function createOrder(order: Order) {
         ...order,
         id: newOrderFromDb.id,
         displayOrderNumber: newOrderFromDb.displayOrderNumber,
-        createdAt: newOrderFromDb.createdat,
+        createdAt: newOrderFromDb.createdAt,
         status: 'Pending',
         paymentMethod: newOrderFromDb.paymentMethod,
+        items: newOrderFromDb.items,
+        total: newOrderFromDb.total,
+        subtotal: newOrderFromDb.subtotal,
     };
 
     return { success: true, order: finalOrder };

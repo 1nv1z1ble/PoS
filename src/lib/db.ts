@@ -220,6 +220,72 @@ export async function getOrders(): Promise<Order[]> {
   });
 }
 
+async function getOrderById(orderId: string): Promise<Order> {
+    const pool = getPool();
+    const query = `
+        SELECT
+            o.id AS order_id,
+            o.display_order_number,
+            o.status,
+            o.total,
+            o.method AS order_type,
+            o.payment,
+            o.createdat,
+            o.address,
+            o.table_number,
+            o.specialinstructions,
+            o.discount,
+            o.delivery_fee,
+            c.name AS customer_name,
+            c.phone AS customer_phone,
+            json_agg(json_build_object(
+                'id', mi.id,
+                'name', mi.name,
+                'price', mi.price,
+                'quantity', oi.quantity,
+                'image', (SELECT 'data:image/jpeg;base64,' || encode(img.data, 'base64') FROM image img WHERE img.id = mi.imageid)
+            )) AS items
+        FROM orders o
+        JOIN orderitems oi ON o.id = oi.orderid
+        JOIN menuitems mi ON oi.menuitemid = mi.id
+        LEFT JOIN customer c ON o.customerid = c.id
+        WHERE o.id = $1
+        GROUP BY o.id, c.id;
+    `;
+    const { rows } = await pool.query(query, [orderId]);
+    if (rows.length === 0) {
+        throw new Error('Order not found');
+    }
+    const row = rows[0];
+     const orderTypeString = (row.order_type || 'dine_in');
+    const orderType = orderTypeString.replace(/_/g, '-').split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('-') as Order['orderType'];
+    const paymentMethodString = row.payment || 'Not Paid';
+    const paymentMethod = paymentMethodString.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') as PaymentMethod;
+    const status = (row.status.charAt(0).toUpperCase() + row.status.slice(1)) as OrderStatus;
+
+    const subtotal = row.items.reduce((acc: number, item: any) => acc + (parseFloat(item.price) * item.quantity), 0);
+    
+    return {
+      id: row.order_id,
+      displayOrderNumber: row.display_order_number,
+      items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price) })),
+      subtotal: subtotal,
+      total: parseFloat(row.total),
+      status: status,
+      orderType: orderType,
+      paymentMethod: paymentMethod,
+      createdAt: new Date(row.createdat),
+      address: row.address,
+      tableNumber: row.table_number,
+      comment: row.specialinstructions,
+      discount: parseFloat(row.discount || 0),
+      deliveryFee: parseFloat(row.delivery_fee || 0),
+      customerName: row.customer_name,
+      customerPhone: row.customer_phone,
+    };
+}
+
+
 export async function addOrder(order: Order) {
   const pool = getPool();
   const client = await pool.connect();
@@ -242,9 +308,9 @@ export async function addOrder(order: Order) {
     }
     
     const orderInsertQuery = `
-      INSERT INTO orders (restaurantid, status, total, specialinstructions, method, address, customerid, payment, table_number)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-      RETURNING id, createdat, display_order_number, payment;
+      INSERT INTO orders (restaurantid, status, total, specialinstructions, method, address, customerid, payment, table_number, discount, delivery_fee)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+      RETURNING id;
     `;
     const orderValues = [
       '8ec973d5-3f7a-43c1-82a6-a7b22241b61a', // restaurantid
@@ -256,11 +322,11 @@ export async function addOrder(order: Order) {
       customerId,
       order.paymentMethod,
       order.tableNumber,
+      order.discount,
+      order.deliveryFee
     ];
     const orderResult = await client.query(orderInsertQuery, orderValues);
     const newOrderId = orderResult.rows[0].id;
-    const displayOrderNumber = orderResult.rows[0].display_order_number;
-    const paymentMethod = orderResult.rows[0].payment;
 
     const itemInsertQuery = `
       INSERT INTO orderitems (orderid, menuitemid, quantity)
@@ -273,13 +339,7 @@ export async function addOrder(order: Order) {
     
     await client.query('COMMIT');
 
-    const createdOrder = {
-        ...order,
-        id: newOrderId,
-        displayOrderNumber: displayOrderNumber,
-        createdat: orderResult.rows[0].createdat,
-        paymentMethod: paymentMethod
-    };
+    const createdOrder = await getOrderById(newOrderId);
     
     return createdOrder;
 
@@ -369,7 +429,7 @@ export async function updateTableLayout(tables: Pick<Table, 'id' | 'x' | 'y'>[])
     }
 }
 
-export async function updateOrder(order: Order) {
+export async function updateOrder(order: Order): Promise<Order> {
     const pool = getPool();
     const client = await pool.connect();
     try {
@@ -378,11 +438,10 @@ export async function updateOrder(order: Order) {
         // Update the core order details
         const orderUpdateQuery = `
             UPDATE orders
-            SET total = $1, specialinstructions = $2
-            WHERE id = $3
-            RETURNING *;
+            SET total = $1, specialinstructions = $2, discount = $3
+            WHERE id = $4;
         `;
-        const orderResult = await client.query(orderUpdateQuery, [order.total, order.comment, order.id]);
+        await client.query(orderUpdateQuery, [order.total, order.comment, order.discount, order.id]);
         
         // Delete existing order items for this order
         await client.query('DELETE FROM orderitems WHERE orderid = $1', [order.id]);
@@ -398,7 +457,8 @@ export async function updateOrder(order: Order) {
         
         await client.query('COMMIT');
 
-        return orderResult.rows[0];
+        const updatedOrder = await getOrderById(order.id);
+        return updatedOrder;
 
     } catch(e) {
         await client.query('ROLLBACK');
