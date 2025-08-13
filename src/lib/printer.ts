@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import type { Order } from '@/lib/types';
@@ -15,6 +16,8 @@ const BOLD_ON = ESC + 'E' + '\x01';
 const BOLD_OFF = ESC + 'E' + '\x00';
 const DBL_HEIGHT_WIDTH_ON = GS + '!' + '\x11';
 const DBL_HEIGHT_WIDTH_OFF = GS + '!' + '\x00';
+const DBL_HEIGHT_ON = GS + '!' + '\x01'; // Double height only
+const DBL_HEIGHT_OFF = GS + '!' + '\x00';
 const CUT_PAPER = GS + 'V' + '\x01';
 const LINE_FEED = '\n';
 
@@ -34,10 +37,12 @@ function generateReceiptText(order: Order): string {
     receipt += DBL_HEIGHT_WIDTH_ON;
     receipt += 'Taste of Chennai' + LINE_FEED;
     receipt += DBL_HEIGHT_WIDTH_OFF;
-
+    
     let orderType = order.orderType;
     if (orderType === 'Collection') {
-        orderType = 'Takeout' as any;
+        orderType = 'Takeout';
+    } else if (order.orderType === 'Dine-In') {
+        orderType = `Dine-In (Table ${order.tableNumber})`
     }
     
     receipt += `Order Type: ${orderType}` + LINE_FEED;
@@ -50,12 +55,15 @@ function generateReceiptText(order: Order): string {
     receipt += formatLine('Item', 'Price');
     receipt += BOLD_OFF;
     
+    receipt += DBL_HEIGHT_ON;
     order.items.forEach(item => {
         const itemName = `${item.quantity}x ${item.name}`;
         const itemPrice = `£${(item.price * item.quantity).toFixed(2)}`;
         receipt += formatLine(itemName, itemPrice);
+        receipt += LINE_FEED; // Add extra space after each item
     });
-    
+    receipt += DBL_HEIGHT_OFF;
+
     receipt += '-'.repeat(48) + LINE_FEED;
 
     // Comments
@@ -172,5 +180,3 @@ export async function printReceipt(order: Order) {
         throw error;
     }
 }
-
-    
