@@ -19,7 +19,7 @@ interface MenuItemSettingsProps {
     onDataChange: () => void;
 }
 
-type MenuItemForm = Omit<MenuItem, 'id' | 'image' | 'isVegetarian' | 'dataAiHint'>;
+type MenuItemForm = Omit<MenuItem, 'id' | 'image' | 'isVegetarian'>;
 
 export default function MenuItemSettings({ menuItems, categories, onDataChange }: MenuItemSettingsProps) {
     const [isFormOpen, setFormOpen] = useState(false);
@@ -30,6 +30,7 @@ export default function MenuItemSettings({ menuItems, categories, onDataChange }
         price: 0,
         category: '',
         isAvailable: true,
+        dataAiHint: '',
     });
 
     const handleOpenForm = (item: MenuItem | null = null) => {
@@ -40,9 +41,10 @@ export default function MenuItemSettings({ menuItems, categories, onDataChange }
                 price: item.price,
                 category: item.category,
                 isAvailable: item.isAvailable,
+                dataAiHint: item.dataAiHint,
             });
         } else {
-            setFormData({ name: '', price: 0, category: '', isAvailable: true });
+            setFormData({ name: '', price: 0, category: '', isAvailable: true, dataAiHint: '' });
         }
         setFormOpen(true);
     };
