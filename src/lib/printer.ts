@@ -74,19 +74,12 @@ export async function printReceipt(state: CartState) {
     try {
         console.log('Requesting Bluetooth device...');
         const device = await navigator.bluetooth.requestDevice({
-            filters: [
-                // Add filters for common thermal printer names if known
-                // { namePrefix: 'Sunmi' },
-                // { namePrefix: 'NT-' },
-            ],
-            // Request access to common thermal printer services.
-            // This is the key change to find the correct service.
+            acceptAllDevices: true,
             optionalServices: [
                 '000018f0-0000-1000-8000-00805f9b34fb', // Serial Port Profile
                 'e7810a71-73ae-499d-8c15-faa9aef0c3f2', // Another common thermal printer service
                 '49535343-fe7d-4ae5-8fa9-9fafd205e455', // Some devices use this
             ],
-            acceptAllDevices: true,
         });
         console.log('Device selected:', device.name);
 
