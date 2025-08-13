@@ -5,14 +5,28 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { CheckCircle, Ban, User, Phone, Home } from 'lucide-react';
+import { CheckCircle, Ban, User, Phone, Home, Printer } from 'lucide-react';
 import { Separator } from '../ui/separator';
+import { Button } from '../ui/button';
+import { printReceipt } from '@/lib/printer';
+import { useToast } from '@/hooks/use-toast';
 
 interface CompletedOrdersViewProps {
   orders: Order[];
 }
 
 export default function CompletedOrdersView({ orders }: CompletedOrdersViewProps) {
+    const { toast } = useToast();
+
+    const handlePrint = async (order: Order) => {
+        try {
+            await printReceipt(order);
+            toast({ title: 'Printing Receipt...', description: 'Sent to printer successfully.' });
+        } catch (error: any) {
+            toast({ title: 'Printing Failed', description: error.message || 'Could not connect to the printer.', variant: 'destructive' });
+        }
+    }
+
   return (
     <ScrollArea className="h-full">
       <div className="p-1">
@@ -72,6 +86,10 @@ export default function CompletedOrdersView({ orders }: CompletedOrdersViewProps
                                 <p className="text-right font-bold mt-2 text-base">Total: £{order.total.toFixed(2)}</p>
                             </div>
                         </div>
+                         <Button variant="outline" onClick={() => handlePrint(order)} className="mt-4">
+                            <Printer className="mr-2 h-4 w-4" />
+                            Print Receipt
+                        </Button>
                   </DialogContent>
                 </Dialog>
               ))}

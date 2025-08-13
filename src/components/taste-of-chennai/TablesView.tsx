@@ -6,7 +6,7 @@ import SeatingMapView from './SeatingMapView';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Button } from '../ui/button';
-import { Plus, Minus, Trash2, CreditCard, Banknote, FileX2, ArrowLeft, ShoppingCart, XCircle } from 'lucide-react';
+import { Plus, Minus, Trash2, CreditCard, Banknote, FileX2, ArrowLeft, ShoppingCart, XCircle, Printer } from 'lucide-react';
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '../ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Input } from '../ui/input';
@@ -21,6 +21,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import CategoryList from './CategoryList';
 import MenuList from './MenuList';
 import { useToast } from '@/hooks/use-toast';
+import { printReceipt } from '@/lib/printer';
 
 interface AddTableForm {
   tableNumber: string;
@@ -97,6 +98,16 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
           }
       }
   }
+  
+  const handlePrint = async () => {
+    if (!selectedOrder) return;
+    try {
+        await printReceipt(selectedOrder);
+        toast({ title: 'Printing Receipt...', description: 'Sent to printer successfully.' });
+    } catch (error: any) {
+        toast({ title: 'Printing Failed', description: error.message || 'Could not connect to the printer.', variant: 'destructive' });
+    }
+}
 
   const handleOrderDialogClose = () => {
       cartDispatch({ type: 'CLEAR_CART' });
@@ -422,7 +433,10 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
                 </div>
             </div>
             <DialogFooter className="justify-between sm:justify-between mt-4">
-                <Button variant="destructive" onClick={handleCancelOrder}><XCircle className="mr-2 h-4 w-4" /> Cancel Order</Button>
+                 <div className="flex gap-2">
+                    <Button variant="destructive" onClick={handleCancelOrder}><XCircle className="mr-2 h-4 w-4" /> Cancel Order</Button>
+                    <Button variant="outline" onClick={handlePrint}><Printer className="mr-2 h-4 w-4" /> Print Receipt</Button>
+                </div>
                 <DialogClose asChild><Button variant="ghost" onClick={handleOrderDialogClose}>Close</Button></DialogClose>
             </DialogFooter>
         </>

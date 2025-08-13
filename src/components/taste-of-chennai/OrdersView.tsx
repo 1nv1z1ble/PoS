@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import type { Order, OrderStatus, PaymentMethod } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Utensils, ShoppingBag, Truck, Check, X, Hourglass, CheckCircle, User, Phone, Home, FileX2, Banknote, CreditCard, Loader2 } from 'lucide-react';
+import { Utensils, ShoppingBag, Truck, Check, X, Hourglass, CheckCircle, User, Phone, Home, FileX2, Banknote, CreditCard, Loader2, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { updateOrderStatus, updateOrderPaymentMethod } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
@@ -99,6 +99,15 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
             closeDialog(orderId);
         } else {
              console.error(result.error);
+        }
+    }
+    
+    const handlePrint = async (order: Order) => {
+        try {
+            await printReceipt(order);
+            toast({ title: 'Printing Receipt...', description: 'Sent to printer successfully.' });
+        } catch (error: any) {
+            toast({ title: 'Printing Failed', description: error.message || 'Could not connect to the printer.', variant: 'destructive' });
         }
     }
 
@@ -243,6 +252,11 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                             </div>
                         </div>
                     )}
+                    
+                    <Button variant="outline" onClick={() => handlePrint(order)} className="w-full">
+                        <Printer className="mr-2 h-4 w-4" />
+                        Print Receipt
+                    </Button>
                 </div>
             </>
         )
