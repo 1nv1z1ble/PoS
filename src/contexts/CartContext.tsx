@@ -21,12 +21,13 @@ export interface CartState {
 
 type CartAction =
   | { type: 'ADD_ITEM'; payload: MenuItem }
-  | { type: 'REMOVE_ITEM'; payload: string }
-  | { type: 'INCREMENT_QUANTITY'; payload: string }
-  | { type: 'DECREMENT_QUANTITY'; payload: string }
+  | { type: 'REMOVE_ITEM'; payload: string } // payload is cartItemId
+  | { type: 'INCREMENT_QUANTITY'; payload: string } // payload is cartItemId
+  | { type: 'DECREMENT_QUANTITY'; payload: string } // payload is cartItemId
   | { type: 'CLEAR_CART' }
   | { type: 'LOAD_CART'; payload: Order }
   | { type: 'SET_COMMENT'; payload: string }
+  | { type: 'SET_ITEM_COMMENT'; payload: { cartItemId: string, comment: string } }
   | { type: 'SET_DISCOUNT'; payload: { value: number; type: DiscountType } }
   | { type: 'CLEAR_DISCOUNT' }
   | { type: 'SET_DELIVERY_FEE'; payload: number }
@@ -66,28 +67,30 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
   let newItems: CartItem[] = [];
   switch (action.type) {
     case 'ADD_ITEM': {
-      const existingItem = state.items.find(item => item.id === action.payload.id);
-      if (existingItem) {
-        newItems = state.items.map(item =>
-          item.id === action.payload.id ? { ...item, quantity: item.quantity + 1 } : item
-        );
-      } else {
-        newItems = [...state.items, { id: action.payload.id, name: action.payload.name, price: action.payload.price, image: action.payload.image, quantity: 1 }];
-      }
+      // Always add as a new item to allow for individual comments
+      const newCartItem: CartItem = {
+        id: action.payload.id,
+        cartItemId: `${action.payload.id}-${Date.now()}`, // Simple unique ID
+        name: action.payload.name,
+        price: action.payload.price,
+        image: action.payload.image,
+        quantity: 1
+      };
+      newItems = [...state.items, newCartItem];
       return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue, state.deliveryFee) };
     }
     case 'REMOVE_ITEM':
-      newItems = state.items.filter(item => item.id !== action.payload);
+      newItems = state.items.filter(item => item.cartItemId !== action.payload);
       return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue, state.deliveryFee) };
     case 'INCREMENT_QUANTITY':
       newItems = state.items.map(item =>
-        item.id === action.payload ? { ...item, quantity: item.quantity + 1 } : item
+        item.cartItemId === action.payload ? { ...item, quantity: item.quantity + 1 } : item
       );
       return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue, state.deliveryFee) };
     case 'DECREMENT_QUANTITY':
       newItems = state.items
         .map(item =>
-          item.id === action.payload ? { ...item, quantity: item.quantity - 1 } : item
+          item.cartItemId === action.payload ? { ...item, quantity: item.quantity - 1 } : item
         )
         .filter(item => item.quantity > 0);
       return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue, state.deliveryFee) };
@@ -95,10 +98,15 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
       return { ...initialState };
     case 'LOAD_CART': {
         const order = action.payload;
-        const totals = calculateTotals(order.items, 'fixed', order.discount || 0, order.deliveryFee || 0);
+        // Ensure each item has a unique cartItemId if it doesn't already
+        const itemsWithCartId = order.items.map((item, index) => ({
+            ...item,
+            cartItemId: item.cartItemId || `${item.id}-${index}`
+        }))
+        const totals = calculateTotals(itemsWithCartId, 'fixed', order.discount || 0, order.deliveryFee || 0);
         return {
             ...state,
-            items: order.items,
+            items: itemsWithCartId,
             comment: order.comment || '',
             discountValue: order.discount || 0,
             discountType: 'fixed', // Assuming discounts are always fixed amounts when loaded
@@ -107,6 +115,12 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
     }
     case 'SET_COMMENT':
         return { ...state, comment: action.payload };
+    case 'SET_ITEM_COMMENT': {
+        newItems = state.items.map(item => 
+            item.cartItemId === action.payload.cartItemId ? { ...item, comment: action.payload.comment } : item
+        );
+        return { ...state, items: newItems };
+    }
     case 'SET_DISCOUNT': {
         const { value, type } = action.payload;
         const totals = calculateTotals(state.items, type, value, state.deliveryFee);

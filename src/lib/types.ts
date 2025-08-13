@@ -24,11 +24,13 @@ export type MenuItem = {
 };
 
 export type CartItem = {
-  id: string;
+  id: string; // This is the menu item ID
+  cartItemId: string; // This is the unique ID for the cart item instance
   name:string;
   price: number;
   quantity: number;
   image: string;
+  comment?: string;
 };
 
 export type DiscountType = 'percentage' | 'fixed';

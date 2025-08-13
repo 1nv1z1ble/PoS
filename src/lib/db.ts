@@ -3,7 +3,7 @@
 'use server';
 
 import { Pool } from 'pg';
-import type { CategoryFromDB, MenuItem, Order, OrderStatus, PaymentMethod, Table } from './types';
+import type { CartItem, CategoryFromDB, MenuItem, Order, OrderStatus, PaymentMethod, Table } from './types';
 import { UtensilsCrossed, CupSoda, CakeSlice, Flame, Fish, Sparkles } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -175,10 +175,12 @@ export async function getOrders(): Promise<Order[]> {
           o.createdat,
           o.address,
           o.table_number,
+          o.specialinstructions AS order_comment,
           c.name AS customer_name,
           c.phone AS customer_phone,
           json_agg(json_build_object(
               'id', mi.id,
+              'cartItemId', oi.id,
               'name', mi.name,
               'price', mi.price,
               'quantity', oi.quantity,
@@ -205,7 +207,7 @@ export async function getOrders(): Promise<Order[]> {
     return {
       id: row.order_id,
       displayOrderNumber: row.display_order_number,
-      items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price) })),
+      items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price), cartItemId: String(item.cartitemid) })),
       subtotal: row.items.reduce((acc: number, item: any) => acc + (parseFloat(item.price) * item.quantity), 0),
       total: parseFloat(row.total),
       status: status,
@@ -213,6 +215,7 @@ export async function getOrders(): Promise<Order[]> {
       paymentMethod: paymentMethod,
       createdAt: new Date(row.createdat),
       address: row.address,
+      comment: row.order_comment,
       customerName: row.customer_name,
       customerPhone: row.customer_phone,
       tableNumber: row.table_number,
@@ -240,6 +243,7 @@ async function getOrderById(orderId: string): Promise<Order> {
             c.phone AS customer_phone,
             json_agg(json_build_object(
                 'id', mi.id,
+                'cartItemId', oi.id,
                 'name', mi.name,
                 'price', mi.price,
                 'quantity', oi.quantity,
@@ -268,7 +272,7 @@ async function getOrderById(orderId: string): Promise<Order> {
     return {
       id: row.order_id,
       displayOrderNumber: row.display_order_number,
-      items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price) })),
+      items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price), cartItemId: String(item.cartitemid) })),
       subtotal: subtotal,
       total: parseFloat(row.total),
       status: status,

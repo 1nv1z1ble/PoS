@@ -22,6 +22,23 @@ import {
     updateStockStatus as dbUpdateStockStatus,
 } from './db';
 
+function generateOrderComment(order: Order): string {
+    let mainComment = order.comment || '';
+    const itemComments = order.items
+        .filter(item => item.comment)
+        .map(item => `${item.quantity}x ${item.name}: ${item.comment}`)
+        .join('; ');
+    
+    if (mainComment && itemComments) {
+        return `${mainComment} | Item Notes: ${itemComments}`;
+    }
+    if (itemComments) {
+        return `Item Notes: ${itemComments}`;
+    }
+    return mainComment;
+}
+
+
 export async function createOrder(order: Order) {
   try {
     let dbOrderType = order.orderType;
@@ -30,12 +47,15 @@ export async function createOrder(order: Order) {
     } else {
         dbOrderType = dbOrderType.toLowerCase().replace('-', '_') as any;
     }
+    
+    const fullComment = generateOrderComment(order);
 
     const orderToSave: Order = {
       ...order,
       orderType: dbOrderType,
       status: order.status.toLowerCase() as any,
       paymentMethod: order.paymentMethod,
+      comment: fullComment,
     };
     
     const newOrderFromDb = await dbAddOrder(orderToSave);
@@ -50,6 +70,7 @@ export async function createOrder(order: Order) {
         items: newOrderFromDb.items,
         total: newOrderFromDb.total,
         subtotal: newOrderFromDb.subtotal,
+        comment: newOrderFromDb.comment,
     };
 
     return { success: true, order: finalOrder };
@@ -122,7 +143,9 @@ export async function updateTable(table: Table) {
 
 export async function updateOrder(order: Order) {
     try {
-        const updatedOrder = await dbUpdateOrder(order);
+        const fullComment = generateOrderComment(order);
+        const orderToUpdate = { ...order, comment: fullComment };
+        const updatedOrder = await dbUpdateOrder(orderToUpdate);
         return { success: true, order: updatedOrder };
     } catch (error: any) {
         console.error('Failed to update order:', error);

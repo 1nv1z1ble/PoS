@@ -41,7 +41,7 @@ function generateReceiptText(order: Order): string {
     let orderType = order.orderType;
     if (orderType === 'Collection') {
         orderType = 'Takeout';
-    } else if (order.orderType === 'Dine-In') {
+    } else if (order.orderType === 'Dine-In' && order.tableNumber) {
         orderType = `Dine-In (Table ${order.tableNumber})`
     }
     
@@ -60,17 +60,22 @@ function generateReceiptText(order: Order): string {
         const itemName = `${item.quantity}x ${item.name}`;
         const itemPrice = `£${(item.price * item.quantity).toFixed(2)}`;
         receipt += formatLine(itemName, itemPrice);
+        if (item.comment) {
+            receipt += BOLD_ON;
+            receipt += `    Note: ${item.comment}${LINE_FEED}`;
+            receipt += BOLD_OFF;
+        }
         receipt += LINE_FEED; // Add extra space after each item
     });
     receipt += DBL_HEIGHT_OFF;
 
     receipt += '-'.repeat(48) + LINE_FEED;
 
-    // Comments
+    // Order Comments
     if (order.comment) {
         receipt += ALIGN_LEFT;
         receipt += BOLD_ON;
-        receipt += 'Comments:' + LINE_FEED;
+        receipt += 'Order Notes:' + LINE_FEED;
         receipt += BOLD_OFF;
         receipt += order.comment + LINE_FEED;
         receipt += '-'.repeat(48) + LINE_FEED;
