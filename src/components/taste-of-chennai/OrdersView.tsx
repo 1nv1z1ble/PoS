@@ -1,6 +1,6 @@
 
 "use client";
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import type { Order, OrderStatus, PaymentMethod } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -38,10 +38,43 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
     const [paymentStep, setPaymentStep] = useState<PaymentStep>('none');
     const [cashGivenString, setCashGivenString] = useState('');
     const [isDialogOpen, setDialogOpen] = useState<{ [key: string]: boolean }>({});
+    const audioRef = useRef<HTMLAudioElement>(null);
+    const [isBeepingFor, setIsBeepingFor] = useState<string | null>(null);
 
+
+    useEffect(() => {
+        if (newOrderId) {
+            setIsBeepingFor(newOrderId);
+            if (audioRef.current) {
+                audioRef.current.loop = true;
+                audioRef.current.play().catch(e => console.error("Audio play failed:", e));
+            }
+        }
+        // Stop beeping for old order if a new one comes in
+        return () => {
+            if (audioRef.current && !audioRef.current.paused) {
+                audioRef.current.pause();
+                audioRef.current.currentTime = 0;
+            }
+        };
+    }, [newOrderId]);
+
+
+    const stopBeeping = () => {
+        if (audioRef.current) {
+            audioRef.current.pause();
+            audioRef.current.currentTime = 0;
+        }
+        setIsBeepingFor(null);
+    };
 
     const handleUpdateStatus = async (e: React.MouseEvent<HTMLButtonElement>, order: Order, status: OrderStatus) => {
         e.stopPropagation(); // Prevent dialog from opening
+        
+        if (isBeepingFor === order.id) {
+            stopBeeping();
+        }
+
         const result = await updateOrderStatus(order.id, status);
         if (result.success) {
             onStatusUpdate(order.id, status);
@@ -217,6 +250,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
 
     return (
     <ScrollArea className="h-full">
+      <audio ref={audioRef} src="https://firebasestorage.googleapis.com/v0/b/genkit-llm-tools-prod.appspot.com/o/studio-files%2Fbeep.mp3?alt=media&token=557c5597-5a67-4f40-8438-b91c125d75d3" preload="auto" />
       <div className="p-1">
         {orders.length === 0 ? (
           <div className="flex items-center justify-center h-[calc(100vh-250px)]">
@@ -226,7 +260,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
           <div className="space-y-2">
               {orders.map(order => {
                 const Icon = orderTypeIcons[order.orderType] || Hourglass;
-                const isNewCollectionOrder = newOrderId === order.id;
+                const isFlashing = newOrderId === order.id || isBeepingFor === order.id;
                 const isNotPaid = order.paymentMethod === 'Not Paid';
 
                 const renderActionButtons = () => {
@@ -268,7 +302,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                   <Dialog key={order.id} open={isDialogOpen[order.id]} onOpenChange={(open) => handleOpenChange(open, order.id)}>
                     <div className={cn(
                         "flex items-center gap-2 bg-card border rounded-lg p-2 transition-all duration-300",
-                        isNewCollectionOrder && "animate-flash-red-glow"
+                        isFlashing && "animate-flash-red-glow"
                         )}>
                       <DialogTrigger asChild>
                         <div className="flex-1 p-2 rounded-lg hover:bg-muted/50 cursor-pointer" onClick={() => setSelectedOrderForPayment(order)}>
@@ -323,7 +357,5 @@ export default function OrdersView({ orders, onStatusUpdate, newOrderId }: Order
     </div>
   );
 }
-
-    
 
     
