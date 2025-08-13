@@ -21,7 +21,7 @@ const LINE_FEED = '\n';
 
 function formatLine(left: string, right: string, width = 48): string {
     const spaces = Math.max(0, width - left.length - right.length);
-    return left + ' '.repeat(spaces) + right + LINE_FEED;
+    return left + ' '.repeat(spaces) + LINE_FEED;
 }
 
 function generateReceiptText(state: CartState): string {
@@ -31,7 +31,7 @@ function generateReceiptText(state: CartState): string {
     receipt += DBL_HEIGHT_WIDTH_ON;
     receipt += 'Taste of Chennai' + LINE_FEED;
     receipt += DBL_HEIGHT_WIDTH_OFF;
-    receipt += `Order Type: ${state.orderType}` + LINE_FEED;
+    receipt += `Order Type: ${state.orderType || 'Dine-In'}` + LINE_FEED;
     receipt += new Date().toLocaleString() + LINE_FEED;
     receipt += '-'.repeat(48) + LINE_FEED;
     
