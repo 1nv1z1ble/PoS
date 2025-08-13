@@ -68,6 +68,7 @@ function generateReceiptText(state: CartState): string {
 
 export async function printReceipt(state: CartState) {
     if (typeof window === 'undefined' || !('bluetooth' in navigator)) {
+        console.error('Web Bluetooth API is not available in this browser.');
         throw new Error('Web Bluetooth API is not available in this browser.');
     }
 
