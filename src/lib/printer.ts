@@ -73,12 +73,11 @@ export async function printReceipt(state: CartState) {
 
     try {
         console.log('Requesting Bluetooth device...');
+        // Using acceptAllDevices makes it more likely to find the printer,
+        // especially if it uses a custom service UUID.
         const device = await navigator.bluetooth.requestDevice({
             acceptAllDevices: true,
-            optionalServices: [
-                '000018f0-0000-1000-8000-00805f9b34fb', // Generic Attribute Service
-                '00001101-0000-1000-8000-00805f9b34fb'  // Serial Port Profile
-            ]
+            // optionalServices are truly optional; we can discover services after connection.
         });
         console.log('Device selected:', device.name);
 
@@ -89,22 +88,31 @@ export async function printReceipt(state: CartState) {
         }
         console.log('Connected to GATT Server.');
 
-        console.log('Getting Primary Service...');
-        // Try to find a service that we can write to.
+        console.log('Getting Primary Services...');
         const services = await server.getPrimaryServices();
+        if (!services || services.length === 0) {
+            server.disconnect();
+            throw new Error('No services found on the device.');
+        }
+        console.log(`Found ${services.length} services.`);
+
         let writeCharacteristic: BluetoothRemoteGATTCharacteristic | null = null;
 
+        // Iterate over all services to find a writable characteristic
         for (const service of services) {
+            console.log('Inspecting service:', service.uuid);
             const characteristics = await service.getCharacteristics();
             const characteristic = characteristics.find(c => c.properties.write || c.properties.writeWithoutResponse);
+            
             if (characteristic) {
                 writeCharacteristic = characteristic;
                 console.log('Found writable characteristic:', writeCharacteristic.uuid, 'in service:', service.uuid);
-                break;
+                break; // Stop once we find the first writable characteristic
             }
         }
         
         if (!writeCharacteristic) {
+            server.disconnect();
             throw new Error('Could not find a writable characteristic on any service.');
         }
 
@@ -117,8 +125,10 @@ export async function printReceipt(state: CartState) {
         const chunkSize = 100; // 100 bytes per chunk
         for (let i = 0; i < data.length; i += chunkSize) {
             const chunk = data.slice(i, i + chunkSize);
-            await writeCharacteristic.writeValue(chunk);
+            await writeCharacteristic.writeValueWithoutResponse(chunk);
             console.log(`Wrote chunk ${i / chunkSize + 1}`);
+            // A small delay might be needed for some printers
+            await new Promise(resolve => setTimeout(resolve, 20));
         }
         
         console.log('Print command sent successfully.');
