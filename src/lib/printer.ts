@@ -103,13 +103,17 @@ export async function printReceipt(state: CartState) {
         // Iterate over all services to find a writable characteristic
         for (const service of services) {
             console.log('Inspecting service:', service.uuid);
-            const characteristics = await service.getCharacteristics();
-            const characteristic = characteristics.find(c => c.properties.write || c.properties.writeWithoutResponse);
-            
-            if (characteristic) {
-                writeCharacteristic = characteristic;
-                console.log('Found writable characteristic:', writeCharacteristic.uuid, 'in service:', service.uuid);
-                break; // Stop once we find the first writable characteristic
+            try {
+                const characteristics = await service.getCharacteristics();
+                const characteristic = characteristics.find(c => c.properties.write || c.properties.writeWithoutResponse);
+                
+                if (characteristic) {
+                    writeCharacteristic = characteristic;
+                    console.log('Found writable characteristic:', writeCharacteristic.uuid, 'in service:', service.uuid);
+                    break; // Stop once we find the first writable characteristic
+                }
+            } catch (error) {
+                console.warn(`Could not get characteristics for service ${service.uuid}. Skipping.`, error);
             }
         }
         
