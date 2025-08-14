@@ -7,7 +7,6 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Utensils, ShoppingBag, Truck, Check, X, Hourglass, CheckCircle, User, Phone, Home, FileX2, Banknote, CreditCard, Loader2, Printer, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { updateOrderStatus, updateOrderPaymentMethod, deleteOrder } from '@/lib/actions';
-import { useToast } from '@/hooks/use-toast';
 import CompletedOrdersView from './CompletedOrdersView';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
@@ -44,7 +43,6 @@ const orderTypeIcons = {
 type PaymentStep = 'none' | 'cashPayment' | 'cardPayment';
 
 function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Order[], onStatusUpdate: OrdersViewProps['onStatusUpdate'], newOrderId: string | null }) {
-    const { toast } = useToast();
     const [selectedOrderForPayment, setSelectedOrderForPayment] = useState<Order | null>(null);
     const [paymentStep, setPaymentStep] = useState<PaymentStep>('none');
     const [cashGivenString, setCashGivenString] = useState('');
@@ -85,9 +83,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
         if (result.success) {
             // A bit of a hack to refresh the list by "updating" a status that gets filtered out
             onStatusUpdate(orderId, 'Cancelled'); 
-            // toast({ title: "Order Deleted", description: "The order has been removed.", variant: "destructive" });
         } else {
-            // toast({ title: "Error", description: "Failed to delete order.", variant: "destructive" });
         }
     };
 
@@ -105,9 +101,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
             if (status === 'Accepted') {
                 try {
                     await printReceipt(order);
-                    // toast({ title: 'Printing Receipt...', description: 'Order accepted and sent to printer.' });
                 } catch (error: any) {
-                    // toast({ title: 'Printing Failed', description: error.message || 'Could not connect to the printer.', variant: 'destructive' });
                 }
             }
         } else {
@@ -129,9 +123,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
     const handlePrint = async (order: Order) => {
         try {
             await printReceipt(order);
-            // toast({ title: 'Printing Receipt...', description: 'Sent to printer successfully.' });
         } catch (error: any) {
-            // toast({ title: 'Printing Failed', description: error.message || 'Could not connect to the printer.', variant: 'destructive' });
         }
     }
 
@@ -252,8 +244,8 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                     <div>
                       <h4 className="font-semibold mb-2">Order Items</h4>
                         <ul className="text-sm space-y-1">
-                        {order.items.map(item => (
-                            <li key={item.cartItemId} className="flex justify-between">
+                        {order.items.map((item, index) => (
+                            <li key={item.id + index} className="flex justify-between">
                             <span>{item.quantity}x {item.name}</span>
                             <span>£{(item.price * item.quantity).toFixed(2)}</span>
                             </li>
