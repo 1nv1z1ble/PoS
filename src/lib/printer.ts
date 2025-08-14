@@ -80,7 +80,6 @@ function generateReceiptText(order: Order): string {
     receipt += formatLine('Item', 'Price');
     receipt += BOLD_OFF;
     
-    receipt += DBL_HEIGHT_ON;
     order.items.forEach(item => {
         const itemName = `${item.quantity}x ${item.name}`;
         const itemPrice = `£${(item.price * item.quantity).toFixed(2)}`;
@@ -90,7 +89,6 @@ function generateReceiptText(order: Order): string {
             receipt += `    Note: ${item.comment}${LINE_FEED}`;
         }
     });
-    receipt += DBL_HEIGHT_OFF;
 
     receipt += '-'.repeat(48) + LINE_FEED;
     
