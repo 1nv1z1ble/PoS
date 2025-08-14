@@ -29,7 +29,6 @@ import { getDistanceAndFee, type DistanceFeeOutput } from '@/ai/flows/distance-f
 import { useDebounce } from '@/hooks/use-debounce';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { createOrder } from '@/lib/actions';
-import { useToast } from '@/hooks/use-toast';
 import SeatingMapView from './SeatingMapView';
 import { getTables } from '@/lib/db';
 import { printReceipt } from '@/lib/printer';
@@ -65,7 +64,6 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
 
   const [addressStatus, setAddressStatus] = useState<AddressStatus>('idle');
   const [validationResult, setValidationResult] = useState<DistanceFeeOutput | null>(null);
-  const { toast } = useToast();
 
   useEffect(() => {
     if (debouncedAddress && debouncedPostcode) {
@@ -117,20 +115,13 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
         
         try {
             await printReceipt(finalOrder);
-            toast({ title: 'Printing Receipt...', description: 'Sent to printer successfully.' });
         } catch (error: any) {
-            toast({ title: 'Printing Failed', description: error.message || 'Could not connect to the printer.', variant: 'destructive' });
         }
         
         dispatch({ type: 'CLEAR_CART' });
         resetCheckout();
     } else {
         console.error("Failed to save order", result.error);
-        toast({
-            title: "Order Failed",
-            description: result.error || "There was a problem creating the order.",
-            variant: "destructive"
-        });
     }
   };
   
@@ -197,11 +188,6 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
         if(selectedTable) {
             handleCheckout('Not Paid');
         } else {
-            toast({
-                title: "No Table Selected",
-                description: "Please select a table to proceed.",
-                variant: "destructive"
-            })
         }
     }
 

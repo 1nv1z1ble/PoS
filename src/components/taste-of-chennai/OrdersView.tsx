@@ -85,9 +85,9 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
         if (result.success) {
             // A bit of a hack to refresh the list by "updating" a status that gets filtered out
             onStatusUpdate(orderId, 'Cancelled'); 
-            toast({ title: "Order Deleted", description: "The order has been removed.", variant: "destructive" });
+            // toast({ title: "Order Deleted", description: "The order has been removed.", variant: "destructive" });
         } else {
-            toast({ title: "Error", description: "Failed to delete order.", variant: "destructive" });
+            // toast({ title: "Error", description: "Failed to delete order.", variant: "destructive" });
         }
     };
 
@@ -105,9 +105,9 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
             if (status === 'Accepted') {
                 try {
                     await printReceipt(order);
-                    toast({ title: 'Printing Receipt...', description: 'Order accepted and sent to printer.' });
+                    // toast({ title: 'Printing Receipt...', description: 'Order accepted and sent to printer.' });
                 } catch (error: any) {
-                    toast({ title: 'Printing Failed', description: error.message || 'Could not connect to the printer.', variant: 'destructive' });
+                    // toast({ title: 'Printing Failed', description: error.message || 'Could not connect to the printer.', variant: 'destructive' });
                 }
             }
         } else {
@@ -129,9 +129,9 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
     const handlePrint = async (order: Order) => {
         try {
             await printReceipt(order);
-            toast({ title: 'Printing Receipt...', description: 'Sent to printer successfully.' });
+            // toast({ title: 'Printing Receipt...', description: 'Sent to printer successfully.' });
         } catch (error: any) {
-            toast({ title: 'Printing Failed', description: error.message || 'Could not connect to the printer.', variant: 'destructive' });
+            // toast({ title: 'Printing Failed', description: error.message || 'Could not connect to the printer.', variant: 'destructive' });
         }
     }
 

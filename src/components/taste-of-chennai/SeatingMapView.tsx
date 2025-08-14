@@ -19,7 +19,7 @@ const ItemTypes = {
   TABLE: 'table',
 };
 
-const GRID_SIZE = 20; // 20px grid
+const GRID_SIZE = 15; // 20px grid
 const MAP_WIDTH_CELLS = 40;
 const MAP_HEIGHT_CELLS = 30;
 
@@ -52,13 +52,13 @@ const DraggableTable: React.FC<DraggableTableProps> = ({ table, order, isEditMod
   const handleUpdate = async () => {
     onUpdate(editableTable);
     setEditDialogOpen(false);
-    toast({ title: "Table Updated", description: `Table ${editableTable.tableNumber} has been saved.` });
+    // toast({ title: "Table Updated", description: `Table ${editableTable.tableNumber} has been saved.` });
   }
 
   const handleDelete = () => {
     onDelete(table.id);
     setEditDialogOpen(false);
-    toast({ title: "Table Deleted", description: `Table ${table.tableNumber} has been removed.` });
+    // toast({ title: "Table Deleted", description: `Table ${table.tableNumber} has been removed.` });
   }
   
   const handleClick = () => {
@@ -226,10 +226,10 @@ export default function SeatingMapView({
     const result = await updateTableLayout(tablesToUpdate);
     if(result.success) {
         onLayoutChange();
-        toast({ title: "Layout Saved!", description: "The new table positions have been saved." });
+        // toast({ title: "Layout Saved!", description: "The new table positions have been saved." });
     } else {
         console.error("Failed to save layout:", result.error);
-        toast({ title: "Error", description: "Failed to save the table layout.", variant: "destructive" });
+        // toast({ title: "Error", description: "Failed to save the table layout.", variant: "destructive" });
     }
   }
 
@@ -239,7 +239,7 @@ export default function SeatingMapView({
         onLayoutChange();
     } else {
         console.error("Failed to update table:", result.error);
-        toast({ title: "Error", description: "Failed to update table.", variant: "destructive" });
+        // toast({ title: "Error", description: "Failed to update table.", variant: "destructive" });
     }
   }
   
@@ -249,7 +249,7 @@ export default function SeatingMapView({
         onLayoutChange();
     } else {
         console.error("Failed to delete table:", result.error);
-        toast({ title: "Error", description: "Failed to delete table.", variant: "destructive" });
+        // toast({ title: "Error", description: "Failed to delete table.", variant: "destructive" });
     }
   }
 
@@ -270,7 +270,7 @@ export default function SeatingMapView({
 
   return (
     <DndProvider backend={HTML5Backend}>
-      <div className="flex flex-col h-full">
+      <div className="flex flex-col h-full w-full items-center justify-center">
         <div className="flex-grow overflow-auto p-1 relative">
             <SeatingMapDropArea onMove={handleMoveTable}>
                 {tables.map(table => {
