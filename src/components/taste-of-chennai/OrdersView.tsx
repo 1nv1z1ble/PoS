@@ -4,9 +4,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import type { Order, OrderStatus, PaymentMethod } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Utensils, ShoppingBag, Truck, Check, X, Hourglass, CheckCircle, User, Phone, Home, FileX2, Banknote, CreditCard, Loader2, Printer } from 'lucide-react';
+import { Utensils, ShoppingBag, Truck, Check, X, Hourglass, CheckCircle, User, Phone, Home, FileX2, Banknote, CreditCard, Loader2, Printer, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { updateOrderStatus, updateOrderPaymentMethod } from '@/lib/actions';
+import { updateOrderStatus, updateOrderPaymentMethod, deleteOrder } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import CompletedOrdersView from './CompletedOrdersView';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -17,6 +17,17 @@ import { Label } from '../ui/label';
 import Keypad from './Keypad';
 import StripePayment from './StripePayment';
 import { printReceipt } from '@/lib/printer';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 interface OrdersViewProps {
   orders: Order[];
@@ -67,6 +78,19 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
         }
         setIsBeepingFor(null);
     };
+    
+    const handleDeleteOrder = async (e: React.MouseEvent<HTMLButtonElement>, orderId: string) => {
+        e.stopPropagation();
+        const result = await deleteOrder(orderId);
+        if (result.success) {
+            // A bit of a hack to refresh the list by "updating" a status that gets filtered out
+            onStatusUpdate(orderId, 'Cancelled'); 
+            toast({ title: "Order Deleted", description: "The order has been removed.", variant: "destructive" });
+        } else {
+            toast({ title: "Error", description: "Failed to delete order.", variant: "destructive" });
+        }
+    };
+
 
     const handleUpdateStatus = async (e: React.MouseEvent<HTMLButtonElement>, order: Order, status: OrderStatus) => {
         e.stopPropagation(); // Prevent dialog from opening
@@ -229,7 +253,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                       <h4 className="font-semibold mb-2">Order Items</h4>
                         <ul className="text-sm space-y-1">
                         {order.items.map(item => (
-                            <li key={item.id} className="flex justify-between">
+                            <li key={item.cartItemId} className="flex justify-between">
                             <span>{item.quantity}x {item.name}</span>
                             <span>£{(item.price * item.quantity).toFixed(2)}</span>
                             </li>
@@ -281,9 +305,23 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                     if (order.orderType === 'Collection' && order.status === 'Pending') {
                         return (
                              <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-2">
-                                <Button size="icon" variant="destructive" onClick={(e) => handleUpdateStatus(e, order, 'Rejected')}>
-                                    <X className="h-5 w-5" />
-                                </Button>
+                                 <AlertDialog>
+                                     <AlertDialogTrigger asChild>
+                                        <Button size="icon" variant="destructive" onClick={(e) => e.stopPropagation()}><X className="h-5 w-5" /></Button>
+                                     </AlertDialogTrigger>
+                                     <AlertDialogContent>
+                                         <AlertDialogHeader>
+                                             <AlertDialogTitle>Reject Order?</AlertDialogTitle>
+                                             <AlertDialogDescription>
+                                                 Are you sure you want to reject this order? This action cannot be undone.
+                                             </AlertDialogDescription>
+                                         </AlertDialogHeader>
+                                         <AlertDialogFooter>
+                                             <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                             <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={(e) => handleUpdateStatus(e, order, 'Rejected')}>Reject</AlertDialogAction>
+                                         </AlertDialogFooter>
+                                     </AlertDialogContent>
+                                 </AlertDialog>
                                 <Button size="icon" variant="default" onClick={(e) => handleUpdateStatus(e, order, 'Accepted')}>
                                     <Check className="h-5 w-5" />
                                 </Button>
@@ -298,7 +336,23 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                     if (order.status === 'Accepted' || order.status === 'Ready' || (order.orderType !== 'Collection' && order.status === 'Pending')) {
                       return (
                           <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-2">
-                            <Button size="sm" variant="destructive" onClick={(e) => handleUpdateStatus(e, order, 'Cancelled')}>Cancel</Button>
+                            <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <Button size="sm" variant="destructive" onClick={(e) => e.stopPropagation()}>Cancel</Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>Delete Order?</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            Are you sure you want to delete this order? This action is permanent.
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>Keep Order</AlertDialogCancel>
+                                        <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={(e) => handleDeleteOrder(e, order.id)}>Delete Permanently</AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
                             <Button size="icon" className="bg-yellow-400 hover:bg-yellow-500 text-black" onClick={(e) => handleUpdateStatus(e, order, 'Ready')} disabled={order.status === 'Ready'}>
                               <Hourglass className="h-5 w-5" />
                             </Button>
