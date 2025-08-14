@@ -6,7 +6,7 @@ import SeatingMapView from './SeatingMapView';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Button } from '../ui/button';
-import { Plus, Minus, Trash2, CreditCard, Banknote, FileX2, ArrowLeft, ShoppingCart, XCircle, Printer } from 'lucide-react';
+import { Plus, Minus, Trash2, CreditCard, Banknote, FileX2, ArrowLeft, ShoppingCart, XCircle, Printer, Pencil } from 'lucide-react';
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '../ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Input } from '../ui/input';
@@ -22,6 +22,7 @@ import CategoryList from './CategoryList';
 import MenuList from './MenuList';
 import { useToast } from '@/hooks/use-toast';
 import { printReceipt } from '@/lib/printer';
+import { Textarea } from '../ui/textarea';
 
 interface AddTableForm {
   tableNumber: string;
@@ -205,6 +206,66 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
       setCashGivenString('');
     }
 
+    function OrderItemRow({ item }: { item: CartItem }) {
+        const [comment, setComment] = useState(item.comment || '');
+        
+        const handleCommentSave = () => {
+            cartDispatch({ type: 'UPDATE_ITEM_COMMENT', payload: { cartItemId: item.cartItemId!, comment }});
+        }
+      
+        return (
+          <li className="flex flex-col">
+            <div className="flex items-center gap-3 text-sm w-full">
+                <Image src={item.image} alt={item.name} width={40} height={40} className="rounded-md" />
+                <div className="flex-1">
+                    <p className="font-semibold">{item.name}</p>
+                    <p className="text-muted-foreground">£{item.price.toFixed(2)}</p>
+                </div>
+                <div className="flex items-center gap-1">
+                    <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => cartDispatch({ type: 'DECREMENT_QUANTITY', payload: item.cartItemId! })}>
+                        <Minus className="h-3 w-3" />
+                    </Button>
+                    <span className="w-5 text-center font-bold">{item.quantity}</span>
+                    <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => cartDispatch({ type: 'INCREMENT_QUANTITY', payload: item.cartItemId! })}>
+                        <Plus className="h-3 w-3" />
+                    </Button>
+                    <Dialog>
+                        <DialogTrigger asChild>
+                            <Button size="icon" variant="ghost" className="h-6 w-6 text-muted-foreground hover:bg-accent/20 hover:text-primary"><Pencil className="h-3 w-3" /></Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Add/Edit Comment for {item.name}</DialogTitle>
+                            </DialogHeader>
+                            <Textarea 
+                                placeholder="e.g. Extra spicy, no onions..."
+                                value={comment}
+                                onChange={(e) => setComment(e.target.value)}
+                                className="mt-1 min-h-[100px]"
+                            />
+                            <DialogFooter>
+                                <DialogClose asChild>
+                                    <Button onClick={handleCommentSave}>Save Comment</Button>
+                                </DialogClose>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
+                    <Button size="icon" variant="ghost" className="h-6 w-6 text-muted-foreground hover:bg-destructive/20 hover:text-destructive" onClick={() => cartDispatch({ type: 'REMOVE_ITEM', payload: item.cartItemId! })}>
+                        <Trash2 className="h-3 w-3" />
+                    </Button>
+                </div>
+            </div>
+            {item.comment && (
+                <div className="pl-12 pt-1">
+                    <p className="text-xs text-muted-foreground bg-muted/80 p-1.5 rounded-md">
+                        <span className="font-semibold">Note:</span> {item.comment}
+                    </p>
+                </div>
+            )}
+          </li>
+        )
+      }
+
   const renderOrderDialogContent = () => {
       if (!selectedOrder) return null;
       
@@ -325,24 +386,7 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
                             </div>
                         ) : (
                             <ul className="space-y-2">
-                            {cartState.items.map((item, index) => (
-                               <li key={item.id + index} className="flex items-center gap-3 text-sm">
-                                    <Image src={item.image} alt={item.name} width={40} height={40} className="rounded-md" />
-                                    <div className="flex-1">
-                                        <p className="font-semibold">{item.name}</p>
-                                        <p className="text-muted-foreground">£{item.price.toFixed(2)}</p>
-                                    </div>
-                                    <div className="flex items-center gap-1">
-                                        <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => cartDispatch({ type: 'DECREMENT_QUANTITY', payload: item.id })}>
-                                            <Minus className="h-3 w-3" />
-                                        </Button>
-                                        <span className="w-5 text-center font-bold">{item.quantity}</span>
-                                        <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => cartDispatch({ type: 'INCREMENT_QUANTITY', payload: item.id })}>
-                                            <Plus className="h-3 w-3" />
-                                        </Button>
-                                    </div>
-                               </li>
-                            ))}
+                               {cartState.items.map((item) => <OrderItemRow key={item.cartItemId} item={item} />)}
                             </ul>
                         )}
                     </ScrollArea>
@@ -380,25 +424,8 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
                                 <p className="text-sm">Add items to get started.</p>
                             </div>
                         ) : (
-                            <ul className="space-y-2">
-                            {cartState.items.map((item, index) => (
-                               <li key={item.id + index} className="flex items-center gap-3 text-sm">
-                                    <Image src={item.image} alt={item.name} width={40} height={40} className="rounded-md" />
-                                    <div className="flex-1">
-                                        <p className="font-semibold">{item.name}</p>
-                                        <p className="text-muted-foreground">£{item.price.toFixed(2)}</p>
-                                    </div>
-                                    <div className="flex items-center gap-1">
-                                        <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => cartDispatch({ type: 'DECREMENT_QUANTITY', payload: item.id })}>
-                                            <Minus className="h-3 w-3" />
-                                        </Button>
-                                        <span className="w-5 text-center font-bold">{item.quantity}</span>
-                                        <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => cartDispatch({ type: 'INCREMENT_QUANTITY', payload: item.id })}>
-                                            <Plus className="h-3 w-3" />
-                                        </Button>
-                                    </div>
-                               </li>
-                            ))}
+                            <ul className="space-y-4">
+                               {cartState.items.map((item) => <OrderItemRow key={item.cartItemId} item={item} />)}
                             </ul>
                         )}
                     </ScrollArea>

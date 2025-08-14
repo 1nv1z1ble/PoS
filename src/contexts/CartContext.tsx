@@ -21,9 +21,10 @@ export interface CartState {
 
 type CartAction =
   | { type: 'ADD_ITEM'; payload: MenuItem }
-  | { type: 'REMOVE_ITEM'; payload: string } // payload is item id
-  | { type: 'INCREMENT_QUANTITY'; payload: string } // payload is item id
-  | { type: 'DECREMENT_QUANTITY'; payload: string } // payload is item id
+  | { type: 'REMOVE_ITEM'; payload: string } // payload is cartItemId
+  | { type: 'INCREMENT_QUANTITY'; payload: string } // payload is cartItemId
+  | { type: 'DECREMENT_QUANTITY'; payload: string } // payload is cartItemId
+  | { type: 'UPDATE_ITEM_COMMENT', payload: { cartItemId: string; comment: string } }
   | { type: 'CLEAR_CART' }
   | { type: 'LOAD_CART'; payload: Order }
   | { type: 'SET_COMMENT'; payload: string }
@@ -66,48 +67,89 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
   let newItems: CartItem[] = [];
   switch (action.type) {
     case 'ADD_ITEM': {
-      const existingItemIndex = state.items.findIndex(item => item.id === action.payload.id);
+      const { payload: menuItem } = action;
+      // If item has no comment, try to increment quantity of existing item without comment
+      const existingItemIndex = state.items.findIndex(
+          (item) => item.id === menuItem.id && !item.comment
+      );
+
       if (existingItemIndex > -1) {
-        newItems = state.items.map((item, index) => 
-          index === existingItemIndex ? { ...item, quantity: item.quantity + 1 } : item
-        );
+          newItems = state.items.map((item, index) =>
+              index === existingItemIndex
+                  ? { ...item, quantity: item.quantity + 1 }
+                  : item
+          );
       } else {
-        const newCartItem: CartItem = {
-          id: action.payload.id,
-          name: action.payload.name,
-          price: action.payload.price,
-          image: action.payload.image,
-          quantity: 1
-        };
-        newItems = [...state.items, newCartItem];
+          // Otherwise, add as a new line item
+          const newCartItem: CartItem = {
+              ...menuItem,
+              quantity: 1,
+              cartItemId: `cart-item-${Date.now()}-${Math.random()}`,
+              comment: '',
+          };
+          newItems = [...state.items, newCartItem];
       }
       return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue, state.deliveryFee) };
     }
     case 'REMOVE_ITEM':
-      newItems = state.items.filter(item => item.id !== action.payload);
+      newItems = state.items.filter(item => item.cartItemId !== action.payload);
       return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue, state.deliveryFee) };
     case 'INCREMENT_QUANTITY':
       newItems = state.items.map(item =>
-        item.id === action.payload ? { ...item, quantity: item.quantity + 1 } : item
+        item.cartItemId === action.payload ? { ...item, quantity: item.quantity + 1 } : item
       );
       return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue, state.deliveryFee) };
     case 'DECREMENT_QUANTITY':
       newItems = state.items
         .map(item =>
-          item.id === action.payload ? { ...item, quantity: item.quantity - 1 } : item
+            item.cartItemId === action.payload ? { ...item, quantity: Math.max(0, item.quantity - 1) } : item
         )
         .filter(item => item.quantity > 0);
       return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue, state.deliveryFee) };
+    case 'UPDATE_ITEM_COMMENT': {
+        const { cartItemId, comment } = action.payload;
+        // Find the item to update
+        const itemToUpdate = state.items.find(item => item.cartItemId === cartItemId);
+        if (!itemToUpdate) return state;
+
+        // Check if there is another item of the same type (id) with the same new comment
+        const existingTargetItem = state.items.find(item => 
+            item.id === itemToUpdate.id && 
+            item.comment === comment &&
+            item.cartItemId !== cartItemId
+        );
+
+        if (existingTargetItem) {
+            // Merge with existing item
+            newItems = state.items
+                .map(item => {
+                    if (item.cartItemId === existingTargetItem.cartItemId) {
+                        return { ...item, quantity: item.quantity + itemToUpdate.quantity };
+                    }
+                    return item;
+                })
+                .filter(item => item.cartItemId !== cartItemId); // Remove the original item
+        } else {
+            // Just update the comment
+            newItems = state.items.map(item =>
+                item.cartItemId === cartItemId ? { ...item, comment } : item
+            );
+        }
+        
+        return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue, state.deliveryFee) };
+    }
     case 'CLEAR_CART':
       return { ...initialState };
     case 'LOAD_CART': {
         const order = action.payload;
         const { mainComment, discount, deliveryFee } = parseOrderComment(order.comment);
         
-        const totals = calculateTotals(order.items, 'fixed', discount, deliveryFee);
+        const loadedItems = order.items.map(item => ({...item, cartItemId: item.cartItemId || `cart-item-${item.id}-${Math.random()}`}));
+        const totals = calculateTotals(loadedItems, 'fixed', discount, deliveryFee);
+
         return {
             ...state,
-            items: order.items,
+            items: loadedItems,
             comment: mainComment,
             discountValue: discount,
             discountType: 'fixed', // Loaded discounts are always fixed

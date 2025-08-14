@@ -86,28 +86,16 @@ function generateReceiptText(order: Order): string {
         const itemPrice = `£${(item.price * item.quantity).toFixed(2)}`;
         receipt += formatLine(itemName, itemPrice);
         if (item.comment) {
-            receipt += BOLD_ON;
+            receipt += ALIGN_LEFT;
             receipt += `    Note: ${item.comment}${LINE_FEED}`;
-            receipt += BOLD_OFF;
         }
-        receipt += LINE_FEED; // Add extra space after each item
     });
     receipt += DBL_HEIGHT_OFF;
 
     receipt += '-'.repeat(48) + LINE_FEED;
-
-    // Order Comments
-    const { mainComment, discount, deliveryFee } = parseOrderComment(order.comment);
-    if (mainComment) {
-        receipt += ALIGN_LEFT;
-        receipt += BOLD_ON;
-        receipt += 'Order Notes:' + LINE_FEED;
-        receipt += BOLD_OFF;
-        receipt += mainComment + LINE_FEED;
-        receipt += '-'.repeat(48) + LINE_FEED;
-    }
     
     // Totals
+    const { discount, deliveryFee } = parseOrderComment(order.comment);
     receipt += ALIGN_RIGHT;
     receipt += formatLine('Subtotal:', `£${order.subtotal.toFixed(2)}`);
     if (discount > 0) {

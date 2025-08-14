@@ -471,7 +471,7 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
             </div>
             ) : (
             <ul className="space-y-4">
-                {items.map((item, index) => <CartItemRow key={item.id + index} item={item} />)}
+                {items.map((item) => <CartItemRow key={item.cartItemId} item={item} />)}
             </ul>
             )}
         </div>
@@ -480,28 +480,7 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
         {items.length > 0 && (
         <div className="mt-auto border-t p-4">
             <div className="grid grid-cols-2 gap-2 mb-4">
-                <Dialog>
-                <DialogTrigger asChild>
-                    <Button variant="outline" size="sm"><Pencil className="mr-2 h-3 w-3" /> Comment</Button>
-                </DialogTrigger>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Add Order Comment</DialogTitle>
-                    </DialogHeader>
-                    <Textarea 
-                        id="comments"
-                        placeholder="Add any special instructions..."
-                        value={comment}
-                        onChange={(e) => dispatch({ type: 'SET_COMMENT', payload: e.target.value })}
-                        className="mt-1 min-h-[100px]"
-                    />
-                    <DialogFooter>
-                        <DialogClose asChild>
-                        <Button>Save</Button>
-                        </DialogClose>
-                    </DialogFooter>
-                </DialogContent>
-                </Dialog>
+                <div></div>
                 <Dialog>
                 <DialogTrigger asChild>
                         <Button variant="outline" size="sm"><Ticket className="mr-2 h-3 w-3" /> Discount</Button>
@@ -543,8 +522,6 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
                 </DialogContent>
                 </Dialog>
             </div>
-            
-            {comment && <p className="text-xs text-muted-foreground p-2 border rounded-md mb-2"><b>Comment:</b> {comment}</p>}
             
             <Separator className="my-2" />
 
@@ -599,35 +576,73 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
 
 function CartItemRow({ item }: { item: CartItem }) {
   const { dispatch } = useCart();
+  const [comment, setComment] = useState(item.comment || '');
   
+  const handleCommentSave = () => {
+      dispatch({ type: 'UPDATE_ITEM_COMMENT', payload: { cartItemId: item.cartItemId!, comment }});
+  }
+
   return (
-    <li className="flex items-start gap-3">
-      <div className="relative aspect-square h-14 w-14 shrink-0 overflow-hidden rounded-md shadow-neumorphic-sm">
-        <Image 
-          src={item.image} 
-          alt={item.name} 
-          fill
-          className="object-cover rounded-md" 
-          sizes="56px"
-        />
+    <li className="flex flex-col">
+      <div className="flex items-start gap-3 w-full">
+        <div className="relative aspect-square h-14 w-14 shrink-0 overflow-hidden rounded-md shadow-neumorphic-sm">
+          <Image 
+            src={item.image} 
+            alt={item.name} 
+            fill
+            className="object-cover rounded-md" 
+            sizes="56px"
+          />
+        </div>
+        <div className="flex-1">
+          <p className="font-semibold text-sm">{item.name}</p>
+          <p className="text-muted-foreground text-xs">£{item.price.toFixed(2)}</p>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => dispatch({ type: 'DECREMENT_QUANTITY', payload: item.cartItemId! })}>
+            <Minus className="h-3 w-3" />
+          </Button>
+          <span className="w-5 text-center font-bold text-sm">{item.quantity}</span>
+          <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => dispatch({ type: 'INCREMENT_QUANTITY', payload: item.cartItemId! })}>
+            <Plus className="h-3 w-3" />
+          </Button>
+          
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:bg-accent/20 hover:text-primary">
+                <Pencil className="h-3 w-3" />
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                  <DialogTitle>Add Comment for {item.name}</DialogTitle>
+              </DialogHeader>
+              <Textarea 
+                  placeholder="e.g. Extra spicy, no onions..."
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  className="mt-1 min-h-[100px]"
+              />
+              <DialogFooter>
+                  <DialogClose asChild>
+                  <Button onClick={handleCommentSave}>Save Comment</Button>
+                  </DialogClose>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+
+          <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:bg-destructive/20 hover:text-destructive" onClick={() => dispatch({ type: 'REMOVE_ITEM', payload: item.cartItemId! })}>
+            <Trash2 className="h-3 w-3" />
+          </Button>
+        </div>
       </div>
-      <div className="flex-1">
-        <p className="font-semibold text-sm">{item.name}</p>
-        <p className="text-muted-foreground text-xs">£{item.price.toFixed(2)}</p>
-      </div>
-      <div className="flex items-center gap-1.5">
-        <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => dispatch({ type: 'DECREMENT_QUANTITY', payload: item.id })}>
-          <Minus className="h-3 w-3" />
-        </Button>
-        <span className="w-5 text-center font-bold text-sm">{item.quantity}</span>
-        <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => dispatch({ type: 'INCREMENT_QUANTITY', payload: item.id })}>
-          <Plus className="h-3 w-3" />
-        </Button>
-        
-        <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:bg-destructive/20 hover:text-destructive" onClick={() => dispatch({ type: 'REMOVE_ITEM', payload: item.id })}>
-          <Trash2 className="h-3 w-3" />
-        </Button>
-      </div>
+      {item.comment && (
+        <div className="pl-16 pt-1">
+          <p className="text-xs text-muted-foreground bg-muted/80 p-1.5 rounded-md">
+            <span className="font-semibold">Note:</span> {item.comment}
+          </p>
+        </div>
+      )}
     </li>
   )
 }
