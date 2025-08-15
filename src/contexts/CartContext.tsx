@@ -67,22 +67,17 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
   let newItems: CartItem[] = [];
   switch (action.type) {
     case 'ADD_ITEM': {
-      const existingItemIndex = state.items.findIndex(item => item.id === action.payload.id && !item.comment); // Only group if no comment
-      if (existingItemIndex > -1) {
-          newItems = state.items.map((item, index) =>
-              index === existingItemIndex
-                  ? { ...item, quantity: item.quantity + 1 }
-                  : item
-          );
-      } else {
-        const newCartItem: CartItem = {
-            ...action.payload,
-            quantity: 1,
-            cartItemId: `cart-item-${Date.now()}-${Math.random()}`,
-            comment: '',
-        };
-        newItems = [...state.items, newCartItem];
-      }
+      // Treat every add action as a new unique item in the cart.
+      // This is crucial for dine-in order editing where re-ordering an item needs to be printed.
+      const newCartItem: CartItem = {
+          ...action.payload,
+          quantity: 1,
+          cartItemId: `cart-item-${Date.now()}-${Math.random()}`,
+          comment: '',
+          // When adding to a cart, it's always a new, un-printed item
+          printed: false, 
+      };
+      newItems = [...state.items, newCartItem];
       return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue, state.deliveryFee) };
     }
     case 'REMOVE_ITEM':

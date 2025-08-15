@@ -12,7 +12,6 @@ import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, Dialog
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Input } from '../ui/input';
 import { addTable, updateOrder, updateOrderStatus, updateOrderPaymentMethod } from '@/lib/actions';
-import { useCart } from '@/hooks/use-cart-for-tables';
 import Image from 'next/image';
 import { Separator } from '../ui/separator';
 import Keypad from './Keypad';
