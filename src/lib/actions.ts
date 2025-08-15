@@ -20,7 +20,6 @@ import {
     updateMenuItem as dbUpdateMenuItem,
     deleteMenuItem as dbDeleteMenuItem,
     updateStockStatus as dbUpdateStockStatus,
-    markOrderItemsAsPrinted,
 } from './db';
 
 
@@ -188,15 +187,3 @@ export async function updateStockStatus(id: string, isAvailable: boolean) {
         return { success: false, error: error.message || 'Failed to update stock status.' };
     }
 }
-
-export async function markItemsAsPrinted(itemIds: string[]) {
-    try {
-        await markOrderItemsAsPrinted(itemIds);
-        return { success: true };
-    } catch (error: any) {
-        console.error('Failed to mark items as printed:', error);
-        return { success: false, error: error.message || 'Failed to mark items as printed.' };
-    }
-}
-
-    

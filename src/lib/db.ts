@@ -202,7 +202,7 @@ export async function getOrders(): Promise<Order[]> {
     const orderTypeString = (row.order_type || 'dine_in');
     const orderTypeMap: { [key: string]: Order['orderType'] } = {
         'dine_in': 'Dine-In',
-        'takeaway': 'Takeaway',
+        'takeaway': 'Collection',
         'delivery': 'Delivery',
         'collection': 'Collection'
     };
@@ -216,7 +216,7 @@ export async function getOrders(): Promise<Order[]> {
     return {
       id: row.order_id,
       displayOrderNumber: row.display_order_number,
-      items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price), cartItemId: String(item.cartitemid), comment: item.comment || '' })),
+      items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price), cartItemId: String(item.cartitemid), comment: item.comment || '', printed: !!item.printed })),
       subtotal: row.items.reduce((acc: number, item: any) => acc + (parseFloat(item.price) * item.quantity), 0),
       total: parseFloat(row.total),
       status: status,
@@ -271,7 +271,7 @@ async function getOrderById(orderId: string): Promise<Order> {
      const orderTypeString = (row.order_type || 'dine_in');
     const orderTypeMap: { [key: string]: Order['orderType'] } = {
         'dine_in': 'Dine-In',
-        'takeaway': 'Takeaway',
+        'takeaway': 'Collection',
         'delivery': 'Delivery',
         'collection': 'Collection'
     };
@@ -286,7 +286,7 @@ async function getOrderById(orderId: string): Promise<Order> {
     return {
       id: row.order_id,
       displayOrderNumber: row.display_order_number,
-      items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price), cartItemId: String(item.cartitemid), comment: item.comment || '' })),
+      items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price), cartItemId: String(item.cartitemid), comment: item.comment || '', printed: !!item.printed })),
       subtotal: subtotal,
       total: parseFloat(row.total),
       status: status,
@@ -349,11 +349,11 @@ export async function addOrder(order: Order) {
     const newOrderId = orderResult.rows[0].id;
 
     const itemInsertQuery = `
-      INSERT INTO orderitems (orderid, menuitemid, quantity, comments)
-      VALUES ($1, $2, $3, $4);
+      INSERT INTO orderitems (orderid, menuitemid, quantity, comments, printed)
+      VALUES ($1, $2, $3, $4, $5);
     `;
     for (const item of order.items) {
-      const itemValues = [newOrderId, item.id, item.quantity, item.comment];
+      const itemValues = [newOrderId, item.id, item.quantity, item.comment, true]; // Mark as printed on creation
       await client.query(itemInsertQuery, itemValues);
     }
     
@@ -478,7 +478,8 @@ export async function updateOrder(order: Order): Promise<Order> {
             VALUES ($1, $2, $3, $4, $5);
         `;
         for (const item of order.items) {
-            await client.query(itemInsertQuery, [order.id, item.id, item.quantity, item.comment, !!item.printed]);
+            // Mark all items as printed when updating the order.
+            await client.query(itemInsertQuery, [order.id, item.id, item.quantity, item.comment, true]);
         }
         
         await client.query('COMMIT');
@@ -509,16 +510,3 @@ export async function deleteOrder(orderId: string): Promise<void> {
         client.release();
     }
 }
-
-export async function markOrderItemsAsPrinted(itemIds: string[]): Promise<void> {
-    if (itemIds.length === 0) return;
-    const pool = getPool();
-    const query = `
-        UPDATE orderitems
-        SET printed = true
-        WHERE id = ANY($1::uuid[]);
-    `;
-    await pool.query(query, [itemIds]);
-}
-
-    

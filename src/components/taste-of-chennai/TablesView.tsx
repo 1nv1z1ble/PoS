@@ -1,4 +1,5 @@
 
+
 "use client";
 import React, { useState } from 'react';
 import type { CartItem, Order, Table, CategoryFromDB, MenuItem } from '@/lib/types';
@@ -10,7 +11,7 @@ import { Plus, Minus, Trash2, CreditCard, Banknote, FileX2, ArrowLeft, ShoppingC
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '../ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Input } from '../ui/input';
-import { addTable, updateOrder, updateOrderStatus, updateOrderPaymentMethod, markItemsAsPrinted } from '@/lib/actions';
+import { addTable, updateOrder, updateOrderStatus, updateOrderPaymentMethod } from '@/lib/actions';
 import { useCart } from '@/hooks/use-cart-for-tables';
 import Image from 'next/image';
 import { Separator } from '../ui/separator';
@@ -132,29 +133,18 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
           discount: cartState.discountAmount,
       };
 
+      if (newItems.length > 0) {
+          const tempOrderForPrinting: Order = { ...updatedOrderData, items: newItems };
+           try {
+              await handlePrint(tempOrderForPrinting, true);
+          } catch (e) {
+              // Toast is shown in handlePrint
+          }
+      }
+
       const result = await updateOrder(updatedOrderData);
 
       if(result.success && result.order) {
-          if (newItems.length > 0) {
-              const tempOrderForPrinting: Order = { ...result.order, items: newItems };
-              try {
-                  await handlePrint(tempOrderForPrinting, true);
-                  
-                  // Mark new items as printed only after successful print
-                  const newItemCartIds = newItems.map(i => i.cartItemId!).filter(Boolean);
-                  if(newItemCartIds.length > 0) {
-                    await markItemsAsPrinted(newItemCartIds);
-                  }
-              } catch (e) {
-                // Toast is already shown in handlePrint
-                onOrderUpdate();
-                setOrderDialogView('details');
-                setSelectedCategory(null);
-                setSelectedOrder(result.order);
-                return;
-              }
-          }
-          
           onOrderUpdate();
           setOrderDialogView('details');
           setSelectedCategory(null);
@@ -398,7 +388,7 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
                         )}
                     </ScrollArea>
                     <div className="mt-4 border-t pt-4">
-                         <Button onClick={handleUpdateOrder} className="w-full">Proceed</Button>
+                         <Button onClick={handleUpdateOrder} className="w-full">Update Order</Button>
                     </div>
                 </div>
             </div>
@@ -569,5 +559,3 @@ export default function TablesView(props: TablesViewProps) {
         </CartProvider>
     )
 }
-
-    
