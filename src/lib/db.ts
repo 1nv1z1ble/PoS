@@ -373,26 +373,31 @@ export async function addOrder(order: Order) {
 
 export async function setOrderStatus(orderId: string, status: 'pending' | 'completed' | 'cancelled' | 'ready' | 'accepted' | 'rejected') {
     const pool = getPool();
-    
     const client = await pool.connect();
     try {
         await client.query('BEGIN');
 
-        let query = `UPDATE orders SET status = $1`;
-        const queryParams: (string | null | number)[] = [status];
-        
-        const orderInfoRes = await client.query('SELECT method, status FROM orders WHERE id = $1', [orderId]);
-        const orderInfo = orderInfoRes.rows[0];
+        // First, get the order's type
+        const orderInfoRes = await client.query('SELECT method FROM orders WHERE id = $1', [orderId]);
+        if (orderInfoRes.rows.length === 0) {
+            throw new Error('Order not found');
+        }
+        const orderMethod = orderInfoRes.rows[0].method;
 
-        if (status === 'accepted' && orderInfo.method === 'takeaway') {
-            query += `, payment = $${queryParams.length + 1}`;
+        let query = 'UPDATE orders SET status = $1';
+        const queryParams: (string | null | number)[] = [status];
+
+        // If it's a collection order being accepted, also update the payment method
+        if (status === 'accepted' && orderMethod === 'takeaway') {
+            query += ', payment = $2';
             queryParams.push('Card');
         }
 
+        // If an order is cancelled or rejected, free up the table
         if (status === 'rejected' || status === 'cancelled') {
             query += `, table_number = NULL`;
         }
-        
+
         query += ` WHERE id = $${queryParams.length + 1}`;
         queryParams.push(orderId);
 
@@ -406,6 +411,7 @@ export async function setOrderStatus(orderId: string, status: 'pending' | 'compl
         client.release();
     }
 }
+
 
 export async function updatePaymentMethod(orderId: string, paymentMethod: PaymentMethod) {
     const pool = getPool();
