@@ -80,6 +80,13 @@ function generateReceiptText(order: Order): string {
     receipt += DBL_HEIGHT_WIDTH_OFF;
     receipt += BOLD_OFF;
     
+    // Order Number
+    receipt += ALIGN_CENTER;
+    receipt += LINE_FEED;
+    receipt += BOLD_ON;
+    receipt += `Order #${order.displayOrderNumber}` + LINE_FEED;
+    receipt += BOLD_OFF;
+
     // Footer
     receipt += ALIGN_CENTER;
     receipt += LINE_FEED;
