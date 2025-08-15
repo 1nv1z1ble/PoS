@@ -1,3 +1,4 @@
+
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
@@ -15,6 +16,11 @@ const nextConfig: NextConfig = {
     if (!isServer) {
         config.resolve.fallback = {
             ...config.resolve.fallback,
+            'async_hooks': false,
+            'child_process': false,
+            'fs': false,
+            'net': false,
+            'tls': false,
             './flows/distance-flow': false,
             './flows/validateAddress': false,
         };
