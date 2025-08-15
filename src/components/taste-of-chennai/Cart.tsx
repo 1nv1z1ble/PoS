@@ -25,14 +25,13 @@ import {
 import Keypad from './Keypad';
 import StripePayment from './StripePayment';
 import { cn } from '@/lib/utils';
-import { getDistanceAndFee, type DistanceFeeOutput } from '@/ai/flows/distance-flow';
+import type { DistanceFeeOutput } from '@/ai/flows/distance-flow';
 import { useDebounce } from '@/hooks/use-debounce';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { createOrder } from '@/lib/actions';
 import SeatingMapView from './SeatingMapView';
 import { getTables } from '@/lib/db';
 import { printReceipt } from '@/lib/printer';
-import { runInAction } from '@genkit-ai/next/client';
 
 
 interface CartProps {
@@ -155,9 +154,16 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
     dispatch({ type: 'SET_DELIVERY_FEE', payload: 0 });
 
     try {
-      const result = await runInAction(getDistanceAndFee, { address: debouncedAddress, postcode: debouncedPostcode });
+      const response = await fetch('/api/distance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address: debouncedAddress, postcode: debouncedPostcode }),
+      });
+      
+      const result: DistanceFeeOutput = await response.json();
+
       setValidationResult(result);
-      if (result.error || !result.deliveryFee) {
+      if (!response.ok || result.error || !result.deliveryFee) {
         setAddressStatus('invalid');
       } else {
         setAddressStatus('valid');

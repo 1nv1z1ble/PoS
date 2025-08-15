@@ -3,7 +3,7 @@ import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
   /* config options here */
-  output: 'export',
+  output: 'standalone',
   typescript: {
     ignoreBuildErrors: true,
   },
@@ -20,22 +20,6 @@ const nextConfig: NextConfig = {
         pathname: '/**',
       },
     ],
-  },
-  webpack: (config, { isServer }) => {
-    if (!isServer) {
-      config.resolve.fallback = {
-        ...config.resolve.fallback,
-        'async_hooks': false,
-        'child_process': false,
-        'dns': false,
-        'fs': false,
-        'net': false,
-        'tls': false,
-        'zlib': false,
-        'path': false,
-      };
-    }
-    return config;
   },
 };
 
