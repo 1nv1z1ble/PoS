@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { Pool } from 'pg';
@@ -374,17 +373,38 @@ export async function addOrder(order: Order) {
 
 export async function setOrderStatus(orderId: string, status: 'pending' | 'completed' | 'cancelled' | 'ready' | 'accepted' | 'rejected') {
     const pool = getPool();
-    let query = `UPDATE orders SET status = $1`;
-    const queryParams: (string | null)[] = [status];
-
-    if (status === 'rejected' || status === 'cancelled') {
-        query += `, table_number = NULL`;
-    }
     
-    query += ` WHERE id = $2`;
-    queryParams.push(orderId);
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
 
-    await pool.query(query, queryParams);
+        let query = `UPDATE orders SET status = $1`;
+        const queryParams: (string | null | number)[] = [status];
+        
+        const orderInfoRes = await client.query('SELECT method, status FROM orders WHERE id = $1', [orderId]);
+        const orderInfo = orderInfoRes.rows[0];
+
+        if (status === 'accepted' && orderInfo.method === 'takeaway') {
+            query += `, payment = $${queryParams.length + 1}`;
+            queryParams.push('Card');
+        }
+
+        if (status === 'rejected' || status === 'cancelled') {
+            query += `, table_number = NULL`;
+        }
+        
+        query += ` WHERE id = $${queryParams.length + 1}`;
+        queryParams.push(orderId);
+
+        await client.query(query, queryParams);
+        
+        await client.query('COMMIT');
+    } catch (e) {
+        await client.query('ROLLBACK');
+        throw e;
+    } finally {
+        client.release();
+    }
 }
 
 export async function updatePaymentMethod(orderId: string, paymentMethod: PaymentMethod) {
@@ -510,3 +530,5 @@ export async function deleteOrder(orderId: string): Promise<void> {
         client.release();
     }
 }
+
+    
