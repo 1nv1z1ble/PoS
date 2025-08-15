@@ -1,7 +1,4 @@
 
-
-'use server';
-
 import type { Order, OrderStatus, PaymentMethod, Table, MenuItem, CategoryFromDB, CartItem } from '@/lib/types';
 import { 
     addOrder as dbAddOrder, 

@@ -1,5 +1,4 @@
 
-'use server';
 /**
  * @fileOverview An address validation AI agent.
  *
