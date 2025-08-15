@@ -20,13 +20,12 @@ import {
     updateMenuItem as dbUpdateMenuItem,
     deleteMenuItem as dbDeleteMenuItem,
     updateStockStatus as dbUpdateStockStatus,
+    markOrderItemsAsPrinted,
 } from './db';
 
 
 export async function createOrder(order: Order) {
   try {
-    // The order object from the client already has the correct structure.
-    // We can pass it directly to the database function.
     const newOrderFromDb = await dbAddOrder(order);
     
     return { success: true, order: newOrderFromDb };
@@ -189,3 +188,15 @@ export async function updateStockStatus(id: string, isAvailable: boolean) {
         return { success: false, error: error.message || 'Failed to update stock status.' };
     }
 }
+
+export async function markItemsAsPrinted(itemIds: string[]) {
+    try {
+        await markOrderItemsAsPrinted(itemIds);
+        return { success: true };
+    } catch (error: any) {
+        console.error('Failed to mark items as printed:', error);
+        return { success: false, error: error.message || 'Failed to mark items as printed.' };
+    }
+}
+
+    

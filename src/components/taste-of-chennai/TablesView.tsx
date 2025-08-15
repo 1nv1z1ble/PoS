@@ -10,7 +10,7 @@ import { Plus, Minus, Trash2, CreditCard, Banknote, FileX2, ArrowLeft, ShoppingC
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '../ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Input } from '../ui/input';
-import { addTable, updateOrder, updateOrderStatus, updateOrderPaymentMethod } from '@/lib/actions';
+import { addTable, updateOrder, updateOrderStatus, updateOrderPaymentMethod, markItemsAsPrinted } from '@/lib/actions';
 import { useCart } from '@/hooks/use-cart-for-tables';
 import Image from 'next/image';
 import { Separator } from '../ui/separator';
@@ -23,6 +23,7 @@ import MenuList from './MenuList';
 import { printReceipt } from '@/lib/printer';
 import { Textarea } from '../ui/textarea';
 import { CartProvider, useCart as useMainCart } from '@/contexts/CartContext';
+import { useToast } from '@/hooks/use-toast';
 
 interface AddTableForm {
   tableNumber: string;
@@ -56,6 +57,7 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
     seats: '2',
   });
   const { state: cartState, dispatch: cartDispatch } = useMainCart();
+  const { toast } = useToast();
   
   const [paymentStep, setPaymentStep] = useState<PaymentStep>('none');
   const [cashGivenString, setCashGivenString] = useState('');
@@ -95,11 +97,15 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
       }
   }
   
-  const handlePrint = async () => {
-    if (!selectedOrder) return;
+  const handlePrint = async (order: Order, onlyNewItems = false) => {
     try {
-        await printReceipt(selectedOrder);
+        await printReceipt(order, onlyNewItems);
     } catch (error: any) {
+        toast({
+            title: 'Printing Failed',
+            description: 'Could not connect to the printer. Please check the connection and try again.',
+            variant: 'destructive',
+        });
     }
 }
 
@@ -116,28 +122,42 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
   const handleUpdateOrder = async () => {
       if (!selectedOrder) return;
       
+      const newItems = cartState.items.filter(item => !item.printed);
+      
       const updatedOrderData: Order = {
           ...selectedOrder,
           items: cartState.items,
           subtotal: cartState.subtotal,
           total: cartState.total,
           discount: cartState.discountAmount,
-          comment: cartState.comment,
       };
 
       const result = await updateOrder(updatedOrderData);
+
       if(result.success && result.order) {
+          if (newItems.length > 0) {
+              // Print only the new items
+              const tempOrderForPrinting: Order = { ...result.order, items: newItems };
+              await handlePrint(tempOrderForPrinting, true);
+              
+              // Mark new items as printed
+              const newItemIds = result.order.items.filter(i => newItems.some(ni => ni.id === i.id && ni.comment === i.comment && !ni.printed)).map(i => i.cartItemId!);
+              if(newItemIds.length > 0) {
+                await markItemsAsPrinted(newItemIds);
+              }
+          }
+          
           onOrderUpdate();
           setOrderDialogView('details');
           setSelectedCategory(null);
           setSelectedOrder(result.order);
-          
-          try {
-            await printReceipt(result.order);
-          } catch (error: any) {
-          }
 
       } else {
+          toast({
+            title: "Error",
+            description: "Failed to update the order.",
+            variant: "destructive",
+          });
       }
   }
   
@@ -355,9 +375,9 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
                       )}
                     </div>
                 </ScrollArea>
-                <div className="col-span-1 border-l pl-4">
+                <div className="col-span-1 border-l pl-4 flex flex-col">
                     <h3 className="font-semibold mb-2">Current Items</h3>
-                    <ScrollArea className="h-[calc(60vh-100px)]">
+                    <ScrollArea className="flex-grow min-h-0">
                         {cartState.items.length === 0 ? (
                            <div className="flex flex-col items-center justify-center text-muted-foreground h-full">
                                 <ShoppingCart className="w-10 h-10 mb-2" />
@@ -369,8 +389,8 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
                             </ul>
                         )}
                     </ScrollArea>
-                    <div className="mt-4">
-                         <Button onClick={handleUpdateOrder} className="w-full">Update Order Items</Button>
+                    <div className="mt-4 border-t pt-4">
+                         <Button onClick={handleUpdateOrder} className="w-full">Proceed</Button>
                     </div>
                 </div>
             </div>
@@ -450,7 +470,7 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
             <DialogFooter className="justify-between sm:justify-between mt-4">
                  <div className="flex gap-2">
                     <Button variant="destructive" onClick={handleCancelOrder}><XCircle className="mr-2 h-4 w-4" /> Cancel Order</Button>
-                    <Button variant="outline" onClick={handlePrint}><Printer className="mr-2 h-4 w-4" /> Print Receipt</Button>
+                    <Button variant="outline" onClick={() => handlePrint(selectedOrder, false)}><Printer className="mr-2 h-4 w-4" /> Print Full Receipt</Button>
                 </div>
                 <DialogClose asChild><Button variant="ghost" onClick={handleOrderDialogClose}>Close</Button></DialogClose>
             </DialogFooter>
@@ -541,3 +561,5 @@ export default function TablesView(props: TablesViewProps) {
         </CartProvider>
     )
 }
+
+    

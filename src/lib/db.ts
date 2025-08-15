@@ -177,7 +177,6 @@ export async function getOrders(): Promise<Order[]> {
           o.createdat,
           o.address,
           o.table_number,
-          o.specialinstructions AS order_comment,
           c.name AS customer_name,
           c.phone AS customer_phone,
           json_agg(json_build_object(
@@ -187,6 +186,7 @@ export async function getOrders(): Promise<Order[]> {
               'price', mi.price,
               'quantity', oi.quantity,
               'comment', oi.comments,
+              'printed', oi.printed,
               'image', (SELECT 'data:image/jpeg;base64,' || encode(img.data, 'base64') FROM image img WHERE img.id = mi.imageid)
           )) AS items
       FROM orders o
@@ -224,7 +224,6 @@ export async function getOrders(): Promise<Order[]> {
       paymentMethod: paymentMethod,
       createdAt: new Date(row.createdat),
       address: row.address,
-      comment: row.order_comment,
       customerName: row.customer_name,
       customerPhone: row.customer_phone,
       tableNumber: row.table_number,
@@ -245,7 +244,6 @@ async function getOrderById(orderId: string): Promise<Order> {
             o.createdat,
             o.address,
             o.table_number,
-            o.specialinstructions AS order_comment,
             c.name AS customer_name,
             c.phone AS customer_phone,
             json_agg(json_build_object(
@@ -255,6 +253,7 @@ async function getOrderById(orderId: string): Promise<Order> {
                 'price', mi.price,
                 'quantity', oi.quantity,
                 'comment', oi.comments,
+                'printed', oi.printed,
                 'image', (SELECT 'data:image/jpeg;base64,' || encode(img.data, 'base64') FROM image img WHERE img.id = mi.imageid)
             )) AS items
         FROM orders o
@@ -296,7 +295,6 @@ async function getOrderById(orderId: string): Promise<Order> {
       createdAt: new Date(row.createdat),
       address: row.address,
       tableNumber: row.table_number,
-      comment: row.order_comment,
       customerName: row.customer_name,
       customerPhone: row.customer_phone,
     };
@@ -332,7 +330,7 @@ export async function addOrder(order: Order) {
     }
 
     const orderInsertQuery = `
-      INSERT INTO orders (restaurantid, status, total, specialinstructions, method, address, customerid, payment, table_number)
+      INSERT INTO orders (restaurantid, status, total, method, address, customerid, payment, table_number, discount)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
       RETURNING id;
     `;
@@ -340,12 +338,12 @@ export async function addOrder(order: Order) {
       '8ec973d5-3f7a-43c1-82a6-a7b22241b61a', // restaurantid
       order.status.toLowerCase(),
       order.total,
-      order.comment,
       dbOrderType,
       order.orderType === 'Delivery' ? order.address : null,
       customerId,
       order.paymentMethod,
       order.tableNumber,
+      order.discount
     ];
     const orderResult = await client.query(orderInsertQuery, orderValues);
     const newOrderId = orderResult.rows[0].id;
@@ -459,10 +457,10 @@ export async function updateOrder(order: Order): Promise<Order> {
 
         const orderUpdateQuery = `
             UPDATE orders
-            SET total = $1, specialinstructions = $2
+            SET total = $1, discount = $2
             WHERE id = $3;
         `;
-        await client.query(orderUpdateQuery, [order.total, order.comment, order.id]);
+        await client.query(orderUpdateQuery, [order.total, order.discount, order.id]);
         
         await client.query('DELETE FROM orderitems WHERE orderid = $1', [order.id]);
         
@@ -501,6 +499,17 @@ export async function deleteOrder(orderId: string): Promise<void> {
     } finally {
         client.release();
     }
+}
+
+export async function markOrderItemsAsPrinted(itemIds: string[]): Promise<void> {
+    if (itemIds.length === 0) return;
+    const pool = getPool();
+    const query = `
+        UPDATE orderitems
+        SET printed = true
+        WHERE id = ANY($1::uuid[]);
+    `;
+    await pool.query(query, [itemIds]);
 }
 
     

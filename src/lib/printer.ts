@@ -24,7 +24,7 @@ function formatLine(left: string, right: string, width = 48): string {
     return left + ' '.repeat(spaces) + right + LINE_FEED;
 }
 
-function generateReceiptText(order: Order): string {
+function generateReceiptText(order: Order, onlyNewItems = false): string {
     let receipt = '';
     
     // Initialize
@@ -45,6 +45,13 @@ function generateReceiptText(order: Order): string {
     
     receipt += `Order Type: ${orderType}` + LINE_FEED;
     receipt += new Date(order.createdAt).toLocaleString() + LINE_FEED;
+
+    if(onlyNewItems) {
+        receipt += BOLD_ON;
+        receipt += '*** NEW ITEMS ***' + LINE_FEED;
+        receipt += BOLD_OFF;
+    }
+
     receipt += '-'.repeat(48) + LINE_FEED;
     
     // Items
@@ -65,20 +72,22 @@ function generateReceiptText(order: Order): string {
 
     receipt += '-'.repeat(48) + LINE_FEED;
     
-    // Totals
-    receipt += ALIGN_RIGHT;
-    receipt += formatLine('Subtotal:', `£${order.subtotal.toFixed(2)}`);
-    if (order.discount && order.discount > 0) {
-        receipt += formatLine('Discount:', `-£${order.discount.toFixed(2)}`);
+    if(!onlyNewItems) {
+        // Totals
+        receipt += ALIGN_RIGHT;
+        receipt += formatLine('Subtotal:', `£${order.subtotal.toFixed(2)}`);
+        if (order.discount && order.discount > 0) {
+            receipt += formatLine('Discount:', `-£${order.discount.toFixed(2)}`);
+        }
+         if (order.deliveryFee && order.deliveryFee > 0) {
+            receipt += formatLine('Delivery:', `£${order.deliveryFee.toFixed(2)}`);
+        }
+        receipt += BOLD_ON;
+        receipt += DBL_HEIGHT_WIDTH_ON;
+        receipt += formatLine('Total:', `£${order.total.toFixed(2)}`);
+        receipt += DBL_HEIGHT_WIDTH_OFF;
+        receipt += BOLD_OFF;
     }
-     if (order.deliveryFee && order.deliveryFee > 0) {
-        receipt += formatLine('Delivery:', `£${order.deliveryFee.toFixed(2)}`);
-    }
-    receipt += BOLD_ON;
-    receipt += DBL_HEIGHT_WIDTH_ON;
-    receipt += formatLine('Total:', `£${order.total.toFixed(2)}`);
-    receipt += DBL_HEIGHT_WIDTH_OFF;
-    receipt += BOLD_OFF;
     
     // Order Number
     receipt += ALIGN_CENTER;
@@ -88,9 +97,11 @@ function generateReceiptText(order: Order): string {
     receipt += BOLD_OFF;
 
     // Footer
-    receipt += ALIGN_CENTER;
-    receipt += LINE_FEED;
-    receipt += 'Thank you!' + LINE_FEED;
+    if(!onlyNewItems) {
+        receipt += ALIGN_CENTER;
+        receipt += LINE_FEED;
+        receipt += 'Thank you!' + LINE_FEED;
+    }
     
     // Cut paper
     receipt += LINE_FEED + LINE_FEED + LINE_FEED;
@@ -99,7 +110,7 @@ function generateReceiptText(order: Order): string {
     return receipt;
 }
 
-export async function printReceipt(order: Order) {
+export async function printReceipt(order: Order, onlyNewItems = false) {
     if (typeof window === 'undefined' || !('bluetooth' in navigator)) {
         console.error('Web Bluetooth API is not available in this browser.');
         throw new Error('Web Bluetooth API is not available in this browser.');
@@ -155,7 +166,7 @@ export async function printReceipt(order: Order) {
             throw new Error('Could not find a writable characteristic on any service.');
         }
 
-        const receiptText = generateReceiptText(order);
+        const receiptText = generateReceiptText(order, onlyNewItems);
         const encoder = new TextEncoder();
         const data = encoder.encode(receiptText);
 
@@ -176,3 +187,5 @@ export async function printReceipt(order: Order) {
         throw error;
     }
 }
+
+    
