@@ -238,11 +238,16 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
 
                     <div>
                       <h4 className="font-semibold mb-2">Order Items</h4>
-                        <ul className="text-sm space-y-1">
+                        <ul className="text-sm space-y-2">
                         {order.items.map((item, index) => (
-                            <li key={item.cartItemId || `${item.id}-${index}`} className="flex justify-between">
-                            <span>{item.quantity}x {item.name}</span>
-                            <span>£{(item.price * item.quantity).toFixed(2)}</span>
+                            <li key={item.cartItemId || `${item.id}-${index}`}>
+                                <div className="flex justify-between">
+                                  <span>{item.quantity}x {item.name}</span>
+                                  <span>£{(item.price * item.quantity).toFixed(2)}</span>
+                                </div>
+                                {item.comment && (
+                                    <p className="text-xs text-muted-foreground pl-4 italic">Note: {item.comment}</p>
+                                )}
                             </li>
                         ))}
                         </ul>
@@ -418,3 +423,4 @@ export default function OrdersView({ orders, onStatusUpdate, newOrderId }: Order
     
 
     
+

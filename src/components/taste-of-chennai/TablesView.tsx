@@ -202,12 +202,11 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
         };
 
         return (
-          <li className="flex items-center gap-3 text-sm">
+          <li className="flex items-start gap-3 text-sm py-1">
               <Image src={item.image} alt={item.name} width={40} height={40} className="rounded-md" />
               <div className="flex-1">
                   <p className="font-semibold">{item.name}</p>
-                  <p className="text-muted-foreground">£{item.price.toFixed(2)}</p>
-                  {item.comment && <p className="text-xs text-primary/80 italic mt-1 line-clamp-1">Note: {item.comment}</p>}
+                   {item.comment && <p className="text-xs text-primary/80 italic mt-1 line-clamp-2">Note: {item.comment}</p>}
               </div>
               <div className="flex items-center gap-1">
                   <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => cartDispatch({ type: 'DECREMENT_QUANTITY', payload: item.cartItemId! })}>
@@ -404,7 +403,7 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
                                 <p className="text-sm">Add items to get started.</p>
                             </div>
                         ) : (
-                            <ul className="space-y-4">
+                            <ul className="space-y-2 divide-y divide-border/50">
                                {cartState.items.map((item) => <OrderItemRow key={item.cartItemId} item={item} />)}
                             </ul>
                         )}
@@ -412,11 +411,7 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
                 </div>
                 <div className="space-y-4">
                      <h3 className="mb-2 font-semibold">Bill Details</h3>
-                     <Textarea
-                        placeholder="Overall order notes..."
-                        value={cartState.comment}
-                        onChange={(e) => cartDispatch({ type: 'SET_COMMENT', payload: e.target.value })}
-                     />
+                     
                     <Separator />
                      <div className="space-y-1 text-sm">
                         <div className="flex justify-between">
