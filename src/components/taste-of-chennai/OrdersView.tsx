@@ -156,8 +156,14 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
     const handleUpdateStatus = async (e: React.MouseEvent<HTMLButtonElement>, order: Order, status: OrderStatus) => {
         e.stopPropagation();
         if (isBeepingFor === order.id) { stopBeeping(); }
+        
         const result = await updateOrderStatus(order.id, status);
-        if (result.success) { onStatusUpdate(order.id, status); }
+        if (result.success) { 
+            onStatusUpdate(order.id, status);
+            if(status === 'Accepted') {
+                handlePrint(order);
+            }
+        }
     };
     
     const handleCancelOrder = async (e: React.MouseEvent<HTMLButtonElement>, order: Order) => {
@@ -515,3 +521,5 @@ export default function OrdersView(props: OrdersViewProps) {
         </CartProvider>
     )
 }
+
+    
