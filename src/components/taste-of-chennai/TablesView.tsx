@@ -136,14 +136,22 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
 
       if(result.success && result.order) {
           if (newItems.length > 0) {
-              // Print only the new items
               const tempOrderForPrinting: Order = { ...result.order, items: newItems };
-              await handlePrint(tempOrderForPrinting, true);
-              
-              // Mark new items as printed
-              const newItemIds = result.order.items.filter(i => newItems.some(ni => ni.id === i.id && ni.comment === i.comment && !ni.printed)).map(i => i.cartItemId!);
-              if(newItemIds.length > 0) {
-                await markItemsAsPrinted(newItemIds);
+              try {
+                  await handlePrint(tempOrderForPrinting, true);
+                  
+                  // Mark new items as printed only after successful print
+                  const newItemCartIds = newItems.map(i => i.cartItemId!).filter(Boolean);
+                  if(newItemCartIds.length > 0) {
+                    await markItemsAsPrinted(newItemCartIds);
+                  }
+              } catch (e) {
+                // Toast is already shown in handlePrint
+                onOrderUpdate();
+                setOrderDialogView('details');
+                setSelectedCategory(null);
+                setSelectedOrder(result.order);
+                return;
               }
           }
           

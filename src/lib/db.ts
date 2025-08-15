@@ -474,11 +474,11 @@ export async function updateOrder(order: Order): Promise<Order> {
         await client.query('DELETE FROM orderitems WHERE orderid = $1', [order.id]);
         
         const itemInsertQuery = `
-            INSERT INTO orderitems (orderid, menuitemid, quantity, comments)
-            VALUES ($1, $2, $3, $4);
+            INSERT INTO orderitems (orderid, menuitemid, quantity, comments, printed)
+            VALUES ($1, $2, $3, $4, $5);
         `;
         for (const item of order.items) {
-            await client.query(itemInsertQuery, [order.id, item.id, item.quantity, item.comment]);
+            await client.query(itemInsertQuery, [order.id, item.id, item.quantity, item.comment, !!item.printed]);
         }
         
         await client.query('COMMIT');
