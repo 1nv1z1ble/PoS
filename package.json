@@ -12,6 +12,7 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "cap:init": "capacitor init \"Taste of Chennai\" \"com.tasteofchennai.pos\" --web-dir=out",
+    "cap:remove:android": "rimraf android",
     "cap:add:android": "capacitor add android",
     "cap:sync": "npm run build && capacitor sync android",
     "cap:open:android": "capacitor open android"
