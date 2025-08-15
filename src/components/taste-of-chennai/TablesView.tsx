@@ -66,12 +66,15 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
     const tableData = {
       tableNumber: parseInt(addTableForm.tableNumber, 10),
       shape: addTableForm.shape,
+      seats: parseInt(addTableForm.seats, 10),
     };
 
-    if (isNaN(tableData.tableNumber) || tableData.tableNumber <= 0) {
+    if (isNaN(tableData.tableNumber) || tableData.tableNumber <= 0 || isNaN(tableData.seats)) {
+        toast({ title: "Invalid Input", description: "Please enter valid numbers for table and seats.", variant: "destructive" });
         return;
     }
     if (tables.some(t => t.tableNumber === tableData.tableNumber)) {
+        toast({ title: "Duplicate Table", description: `Table number ${tableData.tableNumber} already exists.`, variant: "destructive" });
         return;
     }
 
@@ -80,7 +83,9 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
         onLayoutChange();
         setAddDialogOpen(false);
         setAddTableForm({ tableNumber: '', shape: 'square', seats: '2' });
+        toast({ title: "Table Added", description: `Table ${tableData.tableNumber} has been added.` });
     } else {
+        toast({ title: "Error", description: result.error || "Failed to add table.", variant: "destructive" });
         console.error("Failed to add table", result.error);
     }
   }
@@ -497,6 +502,10 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="table-number" className="text-right">Table Number</Label>
                                 <Input id="table-number" value={addTableForm.tableNumber} onChange={(e) => setAddTableForm({...addTableForm, tableNumber: e.target.value})} className="col-span-3" type="number" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="seats" className="text-right">Seats</Label>
+                                <Input id="seats" value={addTableForm.seats} onChange={(e) => setAddTableForm({...addTableForm, seats: e.target.value})} className="col-span-3" type="number" />
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="shape" className="text-right">Shape</Label>

@@ -68,6 +68,7 @@ export type Table = {
     x: number;
     y: number;
     shape: 'square' | 'rectangle' | 'circle';
+    seats: number;
 }
 
     

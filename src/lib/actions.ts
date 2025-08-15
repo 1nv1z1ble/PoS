@@ -62,7 +62,7 @@ export async function updateTableLayout(tables: Pick<Table, 'id' | 'x' | 'y'>[])
     }
 }
 
-export async function addTable(tableData: Omit<Table, 'id' | 'x' | 'y' | 'seats'>) {
+export async function addTable(tableData: Omit<Table, 'id' | 'x' | 'y'>) {
     try {
         const newTable = await dbAddTable(tableData);
         return { success: true, table: newTable };
