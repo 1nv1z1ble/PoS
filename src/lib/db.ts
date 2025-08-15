@@ -66,7 +66,6 @@ export async function updateCategory(id: string, name: string): Promise<Category
 
 export async function deleteCategory(id: string): Promise<void> {
     const pool = getPool();
-    // Maybe add a check for menu items associated with this category first
     await pool.query('DELETE FROM category WHERE id = $1', [id]);
 }
 
@@ -102,7 +101,7 @@ export async function getMenuItems(): Promise<MenuItem[]> {
       price: parseFloat(row.price),
       category: String(row.categoryid),
       isAvailable: row.stockstatus === 'in_stock',
-      isVegetarian: false, // This needs to be stored in DB
+      isVegetarian: false, 
       image: imageSrc,
       dataAiHint: row.name.toLowerCase(),
     }
@@ -187,6 +186,7 @@ export async function getOrders(): Promise<Order[]> {
               'name', mi.name,
               'price', mi.price,
               'quantity', oi.quantity,
+              'comment', oi.comments,
               'image', (SELECT 'data:image/jpeg;base64,' || encode(img.data, 'base64') FROM image img WHERE img.id = mi.imageid)
           )) AS items
       FROM orders o
@@ -216,7 +216,7 @@ export async function getOrders(): Promise<Order[]> {
     return {
       id: row.order_id,
       displayOrderNumber: row.display_order_number,
-      items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price), cartItemId: String(item.cartitemid) })),
+      items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price), cartItemId: String(item.cartitemid), comment: item.comment || '' })),
       subtotal: row.items.reduce((acc: number, item: any) => acc + (parseFloat(item.price) * item.quantity), 0),
       total: parseFloat(row.total),
       status: status,
@@ -254,6 +254,7 @@ async function getOrderById(orderId: string): Promise<Order> {
                 'name', mi.name,
                 'price', mi.price,
                 'quantity', oi.quantity,
+                'comment', oi.comments,
                 'image', (SELECT 'data:image/jpeg;base64,' || encode(img.data, 'base64') FROM image img WHERE img.id = mi.imageid)
             )) AS items
         FROM orders o
@@ -286,7 +287,7 @@ async function getOrderById(orderId: string): Promise<Order> {
     return {
       id: row.order_id,
       displayOrderNumber: row.display_order_number,
-      items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price), cartItemId: String(item.cartitemid) })),
+      items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price), cartItemId: String(item.cartitemid), comment: item.comment || '' })),
       subtotal: subtotal,
       total: parseFloat(row.total),
       status: status,
@@ -350,11 +351,11 @@ export async function addOrder(order: Order) {
     const newOrderId = orderResult.rows[0].id;
 
     const itemInsertQuery = `
-      INSERT INTO orderitems (orderid, menuitemid, quantity)
-      VALUES ($1, $2, $3);
+      INSERT INTO orderitems (orderid, menuitemid, quantity, comments)
+      VALUES ($1, $2, $3, $4);
     `;
     for (const item of order.items) {
-      const itemValues = [newOrderId, item.id, item.quantity];
+      const itemValues = [newOrderId, item.id, item.quantity, item.comment];
       await client.query(itemInsertQuery, itemValues);
     }
     
@@ -456,7 +457,6 @@ export async function updateOrder(order: Order): Promise<Order> {
     try {
         await client.query('BEGIN');
 
-        // Update the core order details
         const orderUpdateQuery = `
             UPDATE orders
             SET total = $1, specialinstructions = $2
@@ -464,16 +464,14 @@ export async function updateOrder(order: Order): Promise<Order> {
         `;
         await client.query(orderUpdateQuery, [order.total, order.comment, order.id]);
         
-        // Delete existing order items for this order
         await client.query('DELETE FROM orderitems WHERE orderid = $1', [order.id]);
         
-        // Insert the updated list of order items
         const itemInsertQuery = `
-            INSERT INTO orderitems (orderid, menuitemid, quantity)
-            VALUES ($1, $2, $3);
+            INSERT INTO orderitems (orderid, menuitemid, quantity, comments)
+            VALUES ($1, $2, $3, $4);
         `;
         for (const item of order.items) {
-            await client.query(itemInsertQuery, [order.id, item.id, item.quantity]);
+            await client.query(itemInsertQuery, [order.id, item.id, item.quantity, item.comment]);
         }
         
         await client.query('COMMIT');
@@ -504,3 +502,5 @@ export async function deleteOrder(orderId: string): Promise<void> {
         client.release();
     }
 }
+
+    

@@ -31,6 +31,7 @@ export type CartItem = {
   quantity: number;
   image: string;
   comment?: string;
+  comments?: string;
 };
 
 export type DiscountType = 'percentage' | 'fixed';
@@ -69,3 +70,5 @@ export type Table = {
     y: number;
     shape: 'square' | 'rectangle' | 'circle';
 }
+
+    

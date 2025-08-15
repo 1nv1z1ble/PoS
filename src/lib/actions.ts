@@ -25,14 +25,10 @@ import {
 
 export async function createOrder(order: Order) {
   try {
-    const itemsWithComments = order.items.filter(item => item.comment);
-    const comments = itemsWithComments.map(item => `${item.name}: ${item.comment}`).join('\n');
-    
     const orderToSave: Order = {
       ...order,
       status: order.status.toLowerCase() as any,
       paymentMethod: order.paymentMethod,
-      comment: [order.comment, comments].filter(Boolean).join('\n'),
     };
     
     const newOrderFromDb = await dbAddOrder(orderToSave);
@@ -47,11 +43,7 @@ export async function createOrder(order: Order) {
 export async function updateOrderStatus(orderId: string, status: OrderStatus) {
   try {
     const normalizedStatus = status.toLowerCase() as any;
-    if (normalizedStatus === 'rejected' || normalizedStatus === 'cancelled') {
-      await setOrderStatus(orderId, 'rejected');
-    } else {
-      await setOrderStatus(orderId, normalizedStatus);
-    }
+    await setOrderStatus(orderId, normalizedStatus);
     return { success: true };
   } catch (error: any) {
     console.error(`Failed to update order ${orderId} to ${status}:`, error);
@@ -111,15 +103,7 @@ export async function updateTable(table: Table) {
 
 export async function updateOrder(order: Order) {
     try {
-        const itemsWithComments = order.items.filter(item => item.comment);
-        const comments = itemsWithComments.map(item => `${item.name}: ${item.comment}`).join('\n');
-        
-        const updatedOrderData: Order = {
-          ...order,
-          comment: [order.comment, comments].filter(Boolean).join('\n'),
-        };
-
-        const updatedOrder = await dbUpdateOrder(updatedOrderData);
+        const updatedOrder = await dbUpdateOrder(order);
         return { success: true, order: updatedOrder };
     } catch (error: any) {
         console.error('Failed to update order:', error);
@@ -209,3 +193,4 @@ export async function updateStockStatus(id: string, isAvailable: boolean) {
         return { success: false, error: error.message || 'Failed to update stock status.' };
     }
 }
+
