@@ -11,8 +11,9 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "android": "cap open android",
-    "build:mobile": "next build && cap sync"
+    "cap:add:android": "npx cap add android",
+    "cap:open:android": "npx cap open android",
+    "cap:sync": "next build && npx cap sync"
   },
   "dependencies": {
     "@capacitor/android": "^6.1.0",
