@@ -106,7 +106,10 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
     const handleUpdatePayment = async (orderId: string, paymentMethod: PaymentMethod) => {
         const result = await updateOrderPaymentMethod(orderId, paymentMethod);
         if(result.success) {
-            onStatusUpdate(orderId, 'Pending', paymentMethod);
+            const order = orders.find(o => o.id === orderId);
+            if (order) {
+                onStatusUpdate(orderId, order.status, paymentMethod);
+            }
             resetPaymentFlow();
             closeDialog(orderId);
         } else {
@@ -419,8 +422,3 @@ export default function OrdersView({ orders, onStatusUpdate, newOrderId }: Order
 }
 
     
-
-    
-
-    
-
