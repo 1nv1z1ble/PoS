@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Utensils, ShoppingBag, Truck, Check, X, Hourglass, CheckCircle, User, Phone, Home, FileX2, Banknote, CreditCard, Loader2, Printer, XCircle, Package } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { updateOrderStatus, updateOrderPaymentMethod, deleteOrder } from '@/lib/actions';
+import { updateOrderStatus, updateOrderPaymentMethod } from '@/lib/actions';
 import CompletedOrdersView from './CompletedOrdersView';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
@@ -26,6 +26,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { printReceipt } from '@/lib/printer';
 
 interface OrdersViewProps {
   orders: Order[];
@@ -33,7 +34,7 @@ interface OrdersViewProps {
   newOrderId: string | null;
 }
 
-const orderTypeIcons = {
+const orderTypeIcons: { [key in Order['orderType']]: React.ElementType } = {
   'Dine-In': Utensils,
   'Collection': ShoppingBag,
   'Delivery': Truck,
@@ -114,6 +115,11 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
     }
     
     const handlePrint = async (order: Order) => {
+        try {
+            await printReceipt(order);
+        } catch(e) {
+            console.error("Printing failed", e);
+        }
     }
 
     const resetPaymentFlow = () => {
@@ -234,7 +240,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                       <h4 className="font-semibold mb-2">Order Items</h4>
                         <ul className="text-sm space-y-1">
                         {order.items.map((item, index) => (
-                            <li key={item.id ? `${item.id}-${index}`: index} className="flex justify-between">
+                            <li key={item.cartItemId || `${item.id}-${index}`} className="flex justify-between">
                             <span>{item.quantity}x {item.name}</span>
                             <span>£{(item.price * item.quantity).toFixed(2)}</span>
                             </li>

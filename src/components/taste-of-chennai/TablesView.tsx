@@ -191,61 +191,25 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
     }
 
     function OrderItemRow({ item }: { item: CartItem }) {
-        const [comment, setComment] = useState(item.comment || '');
-        
-        const handleCommentSave = () => {
-            cartDispatch({ type: 'UPDATE_ITEM_COMMENT', payload: { cartItemId: item.cartItemId!, comment }});
-        }
-      
         return (
-          <li className="flex flex-col">
-            <div className="flex items-center gap-3 text-sm w-full">
-                <Image src={item.image} alt={item.name} width={40} height={40} className="rounded-md" />
-                <div className="flex-1">
-                    <p className="font-semibold">{item.name}</p>
-                    <p className="text-muted-foreground">£{item.price.toFixed(2)}</p>
-                </div>
-                <div className="flex items-center gap-1">
-                    <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => cartDispatch({ type: 'DECREMENT_QUANTITY', payload: item.cartItemId! })}>
-                        <Minus className="h-3 w-3" />
-                    </Button>
-                    <span className="w-5 text-center font-bold">{item.quantity}</span>
-                    <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => cartDispatch({ type: 'INCREMENT_QUANTITY', payload: item.cartItemId! })}>
-                        <Plus className="h-3 w-3" />
-                    </Button>
-                    <Dialog>
-                        <DialogTrigger asChild>
-                            <Button size="icon" variant="ghost" className="h-6 w-6 text-muted-foreground hover:bg-accent/20 hover:text-primary"><Pencil className="h-3 w-3" /></Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>Add/Edit Comment for {item.name}</DialogTitle>
-                            </DialogHeader>
-                            <Textarea 
-                                placeholder="e.g. Extra spicy, no onions..."
-                                value={comment}
-                                onChange={(e) => setComment(e.target.value)}
-                                className="mt-1 min-h-[100px]"
-                            />
-                            <DialogFooter>
-                                <DialogClose asChild>
-                                    <Button onClick={handleCommentSave}>Save Comment</Button>
-                                </DialogClose>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
-                    <Button size="icon" variant="ghost" className="h-6 w-6 text-muted-foreground hover:bg-destructive/20 hover:text-destructive" onClick={() => cartDispatch({ type: 'REMOVE_ITEM', payload: item.cartItemId! })}>
-                        <Trash2 className="h-3 w-3" />
-                    </Button>
-                </div>
-            </div>
-            {item.comment && (
-                <div className="pl-12 pt-1">
-                    <p className="text-xs text-muted-foreground bg-muted/80 p-1.5 rounded-md">
-                        <span className="font-semibold">Note:</span> {item.comment}
-                    </p>
-                </div>
-            )}
+          <li className="flex items-center gap-3 text-sm">
+              <Image src={item.image} alt={item.name} width={40} height={40} className="rounded-md" />
+              <div className="flex-1">
+                  <p className="font-semibold">{item.name}</p>
+                  <p className="text-muted-foreground">£{item.price.toFixed(2)}</p>
+              </div>
+              <div className="flex items-center gap-1">
+                  <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => cartDispatch({ type: 'DECREMENT_QUANTITY', payload: item.cartItemId! })}>
+                      <Minus className="h-3 w-3" />
+                  </Button>
+                  <span className="w-5 text-center font-bold">{item.quantity}</span>
+                  <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => cartDispatch({ type: 'INCREMENT_QUANTITY', payload: item.cartItemId! })}>
+                      <Plus className="h-3 w-3" />
+                  </Button>
+                  <Button size="icon" variant="ghost" className="h-6 w-6 text-muted-foreground hover:bg-destructive/20 hover:text-destructive" onClick={() => cartDispatch({ type: 'REMOVE_ITEM', payload: item.cartItemId! })}>
+                      <Trash2 className="h-3 w-3" />
+                  </Button>
+              </div>
           </li>
         )
       }
@@ -416,6 +380,11 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
                 </div>
                 <div className="space-y-4">
                      <h3 className="mb-2 font-semibold">Bill Details</h3>
+                     <Textarea
+                        placeholder="Order notes..."
+                        value={cartState.comment}
+                        onChange={(e) => cartDispatch({ type: 'SET_COMMENT', payload: e.target.value })}
+                     />
                     <Separator />
                      <div className="space-y-1 text-sm">
                         <div className="flex justify-between">

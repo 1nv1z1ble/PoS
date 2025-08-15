@@ -4,7 +4,7 @@
 
 import { Pool } from 'pg';
 import type { CartItem, CategoryFromDB, MenuItem, Order, OrderStatus, PaymentMethod, Table } from './types';
-import { UtensilsCrossed, CupSoda, CakeSlice, Flame, Fish, Sparkles } from 'lucide-react';
+import { UtensilsCrossed, CupSoda, CakeSlice, Flame, Fish, Sparkles, Package } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 let pool: Pool | undefined;
@@ -109,14 +109,15 @@ export async function getMenuItems(): Promise<MenuItem[]> {
   });
 }
 
-export async function addMenuItem(item: Omit<MenuItem, 'id' | 'image' | 'isAvailable' | 'isVegetarian'>): Promise<MenuItem> {
+export async function addMenuItem(item: Omit<MenuItem, 'id' | 'image' | 'isVegetarian'>): Promise<MenuItem> {
     const pool = getPool();
     const query = `
         INSERT INTO menuitems (name, price, categoryid, stockstatus)
-        VALUES ($1, $2, $3, 'in_stock')
+        VALUES ($1, $2, $3, $4)
         RETURNING id, name, price, categoryid, stockstatus;
     `;
-    const res = await pool.query(query, [item.name, item.price, item.category]);
+    const stockStatus = item.isAvailable ? 'in_stock' : 'out_of_stock';
+    const res = await pool.query(query, [item.name, item.price, item.category, stockStatus]);
     const row = res.rows[0];
     return {
         id: String(row.id),
@@ -126,8 +127,10 @@ export async function addMenuItem(item: Omit<MenuItem, 'id' | 'image' | 'isAvail
         isAvailable: row.stockstatus === 'in_stock',
         isVegetarian: false,
         image: 'https://placehold.co/300x300.png',
+        dataAiHint: item.dataAiHint,
     };
 }
+
 
 export async function updateMenuItem(item: MenuItem): Promise<MenuItem> {
     const pool = getPool();
@@ -197,10 +200,16 @@ export async function getOrders(): Promise<Order[]> {
 
   return rows.map(row => {
     const orderTypeString = (row.order_type || 'dine_in');
-    const orderType = orderTypeString.replace(/_/g, '-').split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('-') as Order['orderType'];
+    const orderTypeMap: { [key: string]: Order['orderType'] } = {
+        'dine_in': 'Dine-In',
+        'takeaway': 'Takeaway',
+        'delivery': 'Delivery',
+        'collection': 'Collection'
+    };
+    const orderType = orderTypeMap[orderTypeString] || 'Dine-In';
     
     const paymentMethodString = row.payment || 'Not Paid';
-    const paymentMethod = paymentMethodString.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') as PaymentMethod;
+    const paymentMethod = paymentMethodString.split(' ').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') as PaymentMethod;
 
     const status = (row.status.charAt(0).toUpperCase() + row.status.slice(1)) as OrderStatus;
     
@@ -209,7 +218,7 @@ export async function getOrders(): Promise<Order[]> {
     return {
       id: row.order_id,
       displayOrderNumber: row.display_order_number,
-      items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price), cartItemId: String(item.cartitemid) })),
+      items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price), cartItemId: String(item.cartitemid), comment: item.comment })),
       subtotal: row.items.reduce((acc: number, item: any) => acc + (parseFloat(item.price) * item.quantity), 0),
       total: parseFloat(row.total),
       status: status,
@@ -264,9 +273,16 @@ async function getOrderById(orderId: string): Promise<Order> {
     }
     const row = rows[0];
      const orderTypeString = (row.order_type || 'dine_in');
-    const orderType = orderTypeString.replace(/_/g, '-').split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('-') as Order['orderType'];
+    const orderTypeMap: { [key: string]: Order['orderType'] } = {
+        'dine_in': 'Dine-In',
+        'takeaway': 'Takeaway',
+        'delivery': 'Delivery',
+        'collection': 'Collection'
+    };
+    const orderType = orderTypeMap[orderTypeString] || 'Dine-In';
+
     const paymentMethodString = row.payment || 'Not Paid';
-    const paymentMethod = paymentMethodString.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') as PaymentMethod;
+    const paymentMethod = paymentMethodString.split(' ').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') as PaymentMethod;
     const status = (row.status.charAt(0).toUpperCase() + row.status.slice(1)) as OrderStatus;
 
     const subtotal = row.items.reduce((acc: number, item: any) => acc + (parseFloat(item.price) * item.quantity), 0);
@@ -339,6 +355,13 @@ export async function addOrder(order: Order) {
         }
     }
     
+    let dbOrderType = order.orderType;
+    if (dbOrderType === 'Collection') {
+        dbOrderType = 'takeaway' as any;
+    } else {
+        dbOrderType = dbOrderType.toLowerCase().replace('-', '_') as any;
+    }
+
     const orderInsertQuery = `
       INSERT INTO orders (restaurantid, status, total, specialinstructions, method, address, customerid, payment, table_number)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -349,7 +372,7 @@ export async function addOrder(order: Order) {
       order.status.toLowerCase(),
       order.total,
       order.comment,
-      order.orderType.toLowerCase().replace('-', '_'),
+      dbOrderType,
       order.orderType === 'Delivery' ? order.address : null,
       customerId,
       order.paymentMethod,
@@ -513,3 +536,5 @@ export async function deleteOrder(orderId: string): Promise<void> {
         client.release();
     }
 }
+
+

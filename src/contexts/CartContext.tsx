@@ -68,9 +68,8 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
   switch (action.type) {
     case 'ADD_ITEM': {
       const { payload: menuItem } = action;
-      // If item has no comment, try to increment quantity of existing item without comment
       const existingItemIndex = state.items.findIndex(
-          (item) => item.id === menuItem.id && !item.comment
+          (item) => item.id === menuItem.id
       );
 
       if (existingItemIndex > -1) {
@@ -80,7 +79,6 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
                   : item
           );
       } else {
-          // Otherwise, add as a new line item
           const newCartItem: CartItem = {
               ...menuItem,
               quantity: 1,
@@ -108,34 +106,9 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
       return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue, state.deliveryFee) };
     case 'UPDATE_ITEM_COMMENT': {
         const { cartItemId, comment } = action.payload;
-        // Find the item to update
-        const itemToUpdate = state.items.find(item => item.cartItemId === cartItemId);
-        if (!itemToUpdate) return state;
-
-        // Check if there is another item of the same type (id) with the same new comment
-        const existingTargetItem = state.items.find(item => 
-            item.id === itemToUpdate.id && 
-            item.comment === comment &&
-            item.cartItemId !== cartItemId
+        newItems = state.items.map(item =>
+            item.cartItemId === cartItemId ? { ...item, comment } : item
         );
-
-        if (existingTargetItem) {
-            // Merge with existing item
-            newItems = state.items
-                .map(item => {
-                    if (item.cartItemId === existingTargetItem.cartItemId) {
-                        return { ...item, quantity: item.quantity + itemToUpdate.quantity };
-                    }
-                    return item;
-                })
-                .filter(item => item.cartItemId !== cartItemId); // Remove the original item
-        } else {
-            // Just update the comment
-            newItems = state.items.map(item =>
-                item.cartItemId === cartItemId ? { ...item, comment } : item
-            );
-        }
-        
         return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue, state.deliveryFee) };
     }
     case 'CLEAR_CART':

@@ -39,18 +39,10 @@ function generateOrderComment(order: Order): string {
 
 export async function createOrder(order: Order) {
   try {
-    let dbOrderType = order.orderType;
-    if (dbOrderType === 'Collection') {
-        dbOrderType = 'takeaway' as any;
-    } else {
-        dbOrderType = dbOrderType.toLowerCase().replace('-', '_') as any;
-    }
-    
     const fullComment = generateOrderComment(order);
 
     const orderToSave: Order = {
       ...order,
-      orderType: dbOrderType,
       status: order.status.toLowerCase() as any,
       paymentMethod: order.paymentMethod,
       comment: fullComment,
@@ -181,7 +173,7 @@ export async function deleteCategory(id: string) {
 }
 
 // Menu Item Actions
-export async function addMenuItem(item: Omit<MenuItem, 'id' | 'image' | 'isAvailable' | 'isVegetarian'>) {
+export async function addMenuItem(item: Omit<MenuItem, 'id' | 'image' | 'isVegetarian'>) {
     try {
         const newMenuItem = await dbAddMenuItem(item);
         return { success: true, menuItem: newMenuItem };
