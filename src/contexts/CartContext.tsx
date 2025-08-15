@@ -68,25 +68,13 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
   switch (action.type) {
     case 'ADD_ITEM': {
       const { payload: menuItem } = action;
-      const existingItemIndex = state.items.findIndex(
-          (item) => item.id === menuItem.id
-      );
-
-      if (existingItemIndex > -1) {
-          newItems = state.items.map((item, index) =>
-              index === existingItemIndex
-                  ? { ...item, quantity: item.quantity + 1 }
-                  : item
-          );
-      } else {
-          const newCartItem: CartItem = {
-              ...menuItem,
-              quantity: 1,
-              cartItemId: `cart-item-${Date.now()}-${Math.random()}`,
-              comment: '',
-          };
-          newItems = [...state.items, newCartItem];
-      }
+      const newCartItem: CartItem = {
+          ...menuItem,
+          quantity: 1,
+          cartItemId: `cart-item-${Date.now()}-${Math.random()}`,
+          comment: '',
+      };
+      newItems = [...state.items, newCartItem];
       return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue, state.deliveryFee) };
     }
     case 'REMOVE_ITEM':
@@ -109,24 +97,23 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
         newItems = state.items.map(item =>
             item.cartItemId === cartItemId ? { ...item, comment } : item
         );
-        return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue, state.deliveryFee) };
+        return { ...state, items: newItems };
     }
     case 'CLEAR_CART':
       return { ...initialState };
     case 'LOAD_CART': {
         const order = action.payload;
-        const { mainComment, discount, deliveryFee } = parseOrderComment(order.comment);
         
         const loadedItems = order.items.map(item => ({...item, cartItemId: item.cartItemId || `cart-item-${item.id}-${Math.random()}`}));
-        const totals = calculateTotals(loadedItems, 'fixed', discount, deliveryFee);
+        const totals = calculateTotals(loadedItems, 'fixed', order.discount || 0, order.deliveryFee || 0);
 
         return {
             ...state,
             items: loadedItems,
-            comment: mainComment,
-            discountValue: discount,
+            comment: order.comment || '',
+            discountValue: order.discount || 0,
             discountType: 'fixed', // Loaded discounts are always fixed
-            deliveryFee: deliveryFee,
+            deliveryFee: order.deliveryFee || 0,
             ...totals,
         }
     }
@@ -153,30 +140,6 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
   }
 };
 
-const parseOrderComment = (comment: string | undefined) => {
-    const data = {
-        mainComment: '',
-        discount: 0,
-        deliveryFee: 0,
-    };
-    if (!comment) return data;
-
-    const parts = comment.split('|').map(p => p.trim());
-    const commentParts: string[] = [];
-
-    parts.forEach(part => {
-        if (part.startsWith('DISCOUNT:')) {
-            data.discount = parseFloat(part.replace('DISCOUNT: £', '')) || 0;
-        } else if (part.startsWith('DELIVERY:')) {
-            data.deliveryFee = parseFloat(part.replace('DELIVERY: £', '')) || 0;
-        } else {
-            commentParts.push(part);
-        }
-    });
-
-    data.mainComment = commentParts.join(' | ');
-    return data;
-}
 
 const CartContext = createContext<{
   state: CartState;

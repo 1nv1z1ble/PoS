@@ -2,7 +2,7 @@
 
 'use server';
 
-import type { Order, OrderStatus, PaymentMethod, Table, MenuItem, CategoryFromDB } from '@/lib/types';
+import type { Order, OrderStatus, PaymentMethod, Table, MenuItem, CategoryFromDB, CartItem } from '@/lib/types';
 import { 
     addOrder as dbAddOrder, 
     addTable as dbAddTable, 
@@ -22,30 +22,17 @@ import {
     updateStockStatus as dbUpdateStockStatus,
 } from './db';
 
-function generateOrderComment(order: Order): string {
-    let mainComment = order.comment || '';
-    
-    // Add discount and delivery fee info to the main comment
-    if (order.discount && order.discount > 0) {
-        mainComment += ` | DISCOUNT: £${order.discount.toFixed(2)}`;
-    }
-    if (order.deliveryFee && order.deliveryFee > 0) {
-        mainComment += ` | DELIVERY: £${order.deliveryFee.toFixed(2)}`;
-    }
-
-    return mainComment.trim();
-}
-
 
 export async function createOrder(order: Order) {
   try {
-    const fullComment = generateOrderComment(order);
-
+    const itemsWithComments = order.items.filter(item => item.comment);
+    const comments = itemsWithComments.map(item => `${item.name}: ${item.comment}`).join('\n');
+    
     const orderToSave: Order = {
       ...order,
       status: order.status.toLowerCase() as any,
       paymentMethod: order.paymentMethod,
-      comment: fullComment,
+      comment: [order.comment, comments].filter(Boolean).join('\n'),
     };
     
     const newOrderFromDb = await dbAddOrder(orderToSave);
@@ -60,7 +47,11 @@ export async function createOrder(order: Order) {
 export async function updateOrderStatus(orderId: string, status: OrderStatus) {
   try {
     const normalizedStatus = status.toLowerCase() as any;
-    await setOrderStatus(orderId, normalizedStatus);
+    if (normalizedStatus === 'rejected' || normalizedStatus === 'cancelled') {
+      await setOrderStatus(orderId, 'rejected');
+    } else {
+      await setOrderStatus(orderId, normalizedStatus);
+    }
     return { success: true };
   } catch (error: any) {
     console.error(`Failed to update order ${orderId} to ${status}:`, error);
@@ -120,9 +111,15 @@ export async function updateTable(table: Table) {
 
 export async function updateOrder(order: Order) {
     try {
-        const fullComment = generateOrderComment(order);
-        const orderToUpdate = { ...order, comment: fullComment };
-        const updatedOrder = await dbUpdateOrder(orderToUpdate);
+        const itemsWithComments = order.items.filter(item => item.comment);
+        const comments = itemsWithComments.map(item => `${item.name}: ${item.comment}`).join('\n');
+        
+        const updatedOrderData: Order = {
+          ...order,
+          comment: [order.comment, comments].filter(Boolean).join('\n'),
+        };
+
+        const updatedOrder = await dbUpdateOrder(updatedOrderData);
         return { success: true, order: updatedOrder };
     } catch (error: any) {
         console.error('Failed to update order:', error);

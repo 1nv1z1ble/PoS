@@ -45,7 +45,7 @@ type AddressStatus = 'idle' | 'loading' | 'valid' | 'invalid';
 
 export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
   const { state, dispatch } = useCart();
-  const { items, subtotal, total, comment, discountType, discountValue, discountAmount, deliveryFee } = state;
+  const { items, subtotal, total, discountType, discountValue, discountAmount, deliveryFee } = state;
   const [isCheckoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutStep, setCheckoutStep] = useState<CheckoutStep>('orderType');
   const [selectedOrderType, setSelectedOrderType] = useState<OrderType | null>(null);
@@ -97,7 +97,6 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
         status: 'Pending',
         orderType: selectedOrderType,
         createdAt: new Date(),
-        comment: comment,
         discount: discountAmount,
         paymentMethod: paymentMethod,
         address: selectedOrderType === 'Delivery' ? `${address}, ${postcode}` : undefined,
@@ -465,16 +464,6 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
 
         {items.length > 0 && (
         <div className="mt-auto border-t p-4 space-y-4">
-             <div>
-                <Label htmlFor="order-comment">Order Notes</Label>
-                <Textarea 
-                    id="order-comment"
-                    placeholder="e.g. Allergy information, specific requests..."
-                    value={comment}
-                    onChange={(e) => dispatch({ type: 'SET_COMMENT', payload: e.target.value })}
-                    className="mt-1"
-                />
-            </div>
             <div className="grid grid-cols-2 gap-2">
                 <div></div>
                 <Dialog>
@@ -572,6 +561,13 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
 
 function CartItemRow({ item }: { item: CartItem }) {
   const { dispatch } = useCart();
+  const [isCommentOpen, setCommentOpen] = useState(false);
+  const [comment, setComment] = useState(item.comment || '');
+
+  const handleSaveComment = () => {
+    dispatch({ type: 'UPDATE_ITEM_COMMENT', payload: { cartItemId: item.cartItemId!, comment }});
+    setCommentOpen(false);
+  };
 
   return (
     <li className="flex items-start gap-3">
@@ -587,6 +583,7 @@ function CartItemRow({ item }: { item: CartItem }) {
       <div className="flex-1">
         <p className="font-semibold text-sm">{item.name}</p>
         <p className="text-muted-foreground text-xs">£{item.price.toFixed(2)}</p>
+        {item.comment && <p className="text-xs text-primary/80 italic mt-1 line-clamp-1">Note: {item.comment}</p>}
       </div>
       <div className="flex items-center gap-1.5">
         <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => dispatch({ type: 'DECREMENT_QUANTITY', payload: item.cartItemId! })}>
@@ -596,6 +593,27 @@ function CartItemRow({ item }: { item: CartItem }) {
         <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => dispatch({ type: 'INCREMENT_QUANTITY', payload: item.cartItemId! })}>
           <Plus className="h-3 w-3" />
         </Button>
+        <Dialog open={isCommentOpen} onOpenChange={setCommentOpen}>
+            <DialogTrigger asChild>
+                <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-primary">
+                    <Pencil className="h-3 w-3" />
+                </Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Add Note for {item.name}</DialogTitle>
+                </DialogHeader>
+                <Textarea 
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    placeholder="e.g., extra spicy, no onions..."
+                />
+                <DialogFooter>
+                    <Button variant="ghost" onClick={() => setCommentOpen(false)}>Cancel</Button>
+                    <Button onClick={handleSaveComment}>Save Note</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
         <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:bg-destructive/20 hover:text-destructive" onClick={() => dispatch({ type: 'REMOVE_ITEM', payload: item.cartItemId! })}>
           <Trash2 className="h-3 w-3" />
         </Button>

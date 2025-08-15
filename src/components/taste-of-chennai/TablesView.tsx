@@ -11,7 +11,7 @@ import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, Dialog
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Input } from '../ui/input';
 import { addTable, updateOrder, updateOrderStatus, updateOrderPaymentMethod } from '@/lib/actions';
-import { useCart } from '@/contexts/CartContext';
+import { useCart } from '@/hooks/use-cart-for-tables';
 import Image from 'next/image';
 import { Separator } from '../ui/separator';
 import Keypad from './Keypad';
@@ -22,6 +22,7 @@ import CategoryList from './CategoryList';
 import MenuList from './MenuList';
 import { printReceipt } from '@/lib/printer';
 import { Textarea } from '../ui/textarea';
+import { CartProvider, useCart as useMainCart } from '@/contexts/CartContext';
 
 interface AddTableForm {
   tableNumber: string;
@@ -41,7 +42,7 @@ interface TablesViewProps {
 type PaymentStep = 'none' | 'cashPayment' | 'cardPayment';
 type OrderDialogView = 'details' | 'menu';
 
-export default function TablesView({ orders, tables, categories, menuItems, onLayoutChange, onOrderUpdate }: TablesViewProps) {
+function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChange, onOrderUpdate }: TablesViewProps) {
   const [isEditMode, setIsEditMode] = useState(false);
   const [isAddDialogOpen, setAddDialogOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -54,7 +55,7 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
     shape: 'square',
     seats: '2',
   });
-  const { state: cartState, dispatch: cartDispatch } = useCart();
+  const { state: cartState, dispatch: cartDispatch } = useMainCart();
   
   const [paymentStep, setPaymentStep] = useState<PaymentStep>('none');
   const [cashGivenString, setCashGivenString] = useState('');
@@ -84,7 +85,7 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
   
   const handleTableClick = (tableNumber: number, isOccupied: boolean) => {
       if(isOccupied) {
-          const order = orders.find(o => o.tableNumber === tableNumber && o.status !== 'Completed' && o.status !== 'Cancelled');
+          const order = orders.find(o => o.tableNumber === tableNumber && o.status !== 'Completed' && o.status !== 'Cancelled' && o.status !== 'Rejected');
           if (order) {
               setSelectedOrder(order);
               cartDispatch({ type: 'LOAD_CART', payload: order });
@@ -129,6 +130,7 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
           onOrderUpdate();
           setOrderDialogView('details');
           setSelectedCategory(null);
+          setSelectedOrder(result.order);
           
           try {
             await printReceipt(result.order);
@@ -191,12 +193,21 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
     }
 
     function OrderItemRow({ item }: { item: CartItem }) {
+        const [isCommentOpen, setCommentOpen] = useState(false);
+        const [comment, setComment] = useState(item.comment || '');
+
+        const handleSaveComment = () => {
+            cartDispatch({ type: 'UPDATE_ITEM_COMMENT', payload: { cartItemId: item.cartItemId!, comment }});
+            setCommentOpen(false);
+        };
+
         return (
           <li className="flex items-center gap-3 text-sm">
               <Image src={item.image} alt={item.name} width={40} height={40} className="rounded-md" />
               <div className="flex-1">
                   <p className="font-semibold">{item.name}</p>
                   <p className="text-muted-foreground">£{item.price.toFixed(2)}</p>
+                  {item.comment && <p className="text-xs text-primary/80 italic mt-1 line-clamp-1">Note: {item.comment}</p>}
               </div>
               <div className="flex items-center gap-1">
                   <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => cartDispatch({ type: 'DECREMENT_QUANTITY', payload: item.cartItemId! })}>
@@ -206,6 +217,27 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
                   <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => cartDispatch({ type: 'INCREMENT_QUANTITY', payload: item.cartItemId! })}>
                       <Plus className="h-3 w-3" />
                   </Button>
+                   <Dialog open={isCommentOpen} onOpenChange={setCommentOpen}>
+                      <DialogTrigger asChild>
+                          <Button size="icon" variant="ghost" className="h-6 w-6 text-muted-foreground hover:text-primary">
+                              <Pencil className="h-3 w-3" />
+                          </Button>
+                      </DialogTrigger>
+                      <DialogContent>
+                          <DialogHeader>
+                              <DialogTitle>Add Note for {item.name}</DialogTitle>
+                          </DialogHeader>
+                          <Textarea 
+                              value={comment}
+                              onChange={(e) => setComment(e.target.value)}
+                              placeholder="e.g., extra spicy, no onions..."
+                          />
+                          <DialogFooter>
+                              <Button variant="ghost" onClick={() => setCommentOpen(false)}>Cancel</Button>
+                              <Button onClick={handleSaveComment}>Save Note</Button>
+                          </DialogFooter>
+                      </DialogContent>
+                  </Dialog>
                   <Button size="icon" variant="ghost" className="h-6 w-6 text-muted-foreground hover:bg-destructive/20 hover:text-destructive" onClick={() => cartDispatch({ type: 'REMOVE_ITEM', payload: item.cartItemId! })}>
                       <Trash2 className="h-3 w-3" />
                   </Button>
@@ -381,7 +413,7 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
                 <div className="space-y-4">
                      <h3 className="mb-2 font-semibold">Bill Details</h3>
                      <Textarea
-                        placeholder="Order notes..."
+                        placeholder="Overall order notes..."
                         value={cartState.comment}
                         onChange={(e) => cartDispatch({ type: 'SET_COMMENT', payload: e.target.value })}
                      />
@@ -506,4 +538,11 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
   );
 }
 
-    
+
+export default function TablesView(props: TablesViewProps) {
+    return (
+        <CartProvider>
+            <TablesViewContent {...props} />
+        </CartProvider>
+    )
+}

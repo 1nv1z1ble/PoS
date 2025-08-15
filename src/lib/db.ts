@@ -213,12 +213,10 @@ export async function getOrders(): Promise<Order[]> {
 
     const status = (row.status.charAt(0).toUpperCase() + row.status.slice(1)) as OrderStatus;
     
-    const { mainComment, discount, deliveryFee } = parseOrderComment(row.order_comment);
-
     return {
       id: row.order_id,
       displayOrderNumber: row.display_order_number,
-      items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price), cartItemId: String(item.cartitemid), comment: item.comment })),
+      items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price), cartItemId: String(item.cartitemid) })),
       subtotal: row.items.reduce((acc: number, item: any) => acc + (parseFloat(item.price) * item.quantity), 0),
       total: parseFloat(row.total),
       status: status,
@@ -226,9 +224,7 @@ export async function getOrders(): Promise<Order[]> {
       paymentMethod: paymentMethod,
       createdAt: new Date(row.createdat),
       address: row.address,
-      comment: mainComment,
-      discount,
-      deliveryFee,
+      comment: row.order_comment,
       customerName: row.customer_name,
       customerPhone: row.customer_phone,
       tableNumber: row.table_number,
@@ -249,7 +245,7 @@ async function getOrderById(orderId: string): Promise<Order> {
             o.createdat,
             o.address,
             o.table_number,
-            o.specialinstructions,
+            o.specialinstructions AS order_comment,
             c.name AS customer_name,
             c.phone AS customer_phone,
             json_agg(json_build_object(
@@ -286,12 +282,11 @@ async function getOrderById(orderId: string): Promise<Order> {
     const status = (row.status.charAt(0).toUpperCase() + row.status.slice(1)) as OrderStatus;
 
     const subtotal = row.items.reduce((acc: number, item: any) => acc + (parseFloat(item.price) * item.quantity), 0);
-    const { mainComment, discount, deliveryFee } = parseOrderComment(row.specialinstructions);
     
     return {
       id: row.order_id,
       displayOrderNumber: row.display_order_number,
-      items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price), cartItemId: String(item.cartitemid), comment: item.comment })),
+      items: row.items.map((item: any) => ({ ...item, id: String(item.id), price: parseFloat(item.price), cartItemId: String(item.cartitemid) })),
       subtotal: subtotal,
       total: parseFloat(row.total),
       status: status,
@@ -300,37 +295,10 @@ async function getOrderById(orderId: string): Promise<Order> {
       createdAt: new Date(row.createdat),
       address: row.address,
       tableNumber: row.table_number,
-      comment: mainComment,
-      discount,
-      deliveryFee,
+      comment: row.order_comment,
       customerName: row.customer_name,
       customerPhone: row.customer_phone,
     };
-}
-
-function parseOrderComment(comment: string | undefined) {
-    const data = {
-        mainComment: '',
-        discount: 0,
-        deliveryFee: 0,
-    };
-    if (!comment) return data;
-
-    const parts = comment.split('|').map(p => p.trim());
-    const commentParts: string[] = [];
-
-    parts.forEach(part => {
-        if (part.startsWith('DISCOUNT:')) {
-            data.discount = parseFloat(part.replace('DISCOUNT: £', '')) || 0;
-        } else if (part.startsWith('DELIVERY:')) {
-            data.deliveryFee = parseFloat(part.replace('DELIVERY: £', '')) || 0;
-        } else {
-            commentParts.push(part);
-        }
-    });
-
-    data.mainComment = commentParts.join(' | ');
-    return data;
 }
 
 
@@ -536,5 +504,3 @@ export async function deleteOrder(orderId: string): Promise<void> {
         client.release();
     }
 }
-
-
