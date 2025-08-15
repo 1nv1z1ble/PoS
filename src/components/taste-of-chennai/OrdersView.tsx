@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import type { Order, OrderStatus, PaymentMethod, CategoryFromDB, MenuItem, CartItem } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Utensils, ShoppingBag, Truck, Check, X, Hourglass, CheckCircle, User, Phone, Home, FileX2, Banknote, CreditCard, Loader2, Printer, XCircle, Package, Plus, Minus, Trash2, Pencil, ArrowLeft } from 'lucide-react';
+import { Utensils, ShoppingBag, Truck, Check, X, Hourglass, CheckCircle, User, Phone, Home, FileX2, Banknote, CreditCard, Loader2, Printer, XCircle, Package, Plus, Minus, Trash2, Pencil, ArrowLeft, ShoppingCart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { updateOrderStatus, updateOrderPaymentMethod, updateOrder } from '@/lib/actions';
 import { getCategories, getMenuItems } from '@/lib/db';
@@ -230,7 +230,13 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
              const order = orders.find(o => o.id === orderId);
              if (order) {
                  setSelectedOrderForPayment(order);
-                 cartDispatch({ type: 'LOAD_CART', payload: order });
+                 // Ensure every item has a unique cartItemId for the session
+                 const itemsWithUniqueIds = order.items.map(item => ({
+                     ...item,
+                     cartItemId: item.cartItemId || `cart-item-${item.id}-${Date.now()}-${Math.random()}`
+                 }));
+                 const orderWithUniqueItemIds = { ...order, items: itemsWithUniqueIds };
+                 cartDispatch({ type: 'LOAD_CART', payload: orderWithUniqueItemIds });
              }
         }
     }
@@ -521,5 +527,3 @@ export default function OrdersView(props: OrdersViewProps) {
         </CartProvider>
     )
 }
-
-    
