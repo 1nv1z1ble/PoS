@@ -130,7 +130,7 @@ const DraggableTable: React.FC<DraggableTableProps> = ({ table, order, isEditMod
                 </div>
                  <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="seats" className="text-right">Seats</Label>
-                    <Input id="seats" value={editableTable.seats} onChange={(e) => setEditableTable({...editableTable, seats: parseInt(e.target.value) || 0})} className="col-span-3" type="number" />
+                    <Input id="seats" value={editableTable.seats ?? ''} onChange={(e) => setEditableTable({...editableTable, seats: parseInt(e.target.value) || 0})} className="col-span-3" type="number" />
                 </div>
                 <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="shape" className="text-right">Shape</Label>

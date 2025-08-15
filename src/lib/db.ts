@@ -428,7 +428,7 @@ export async function getTables(): Promise<Table[]> {
         x: row.x,
         y: row.y,
         shape: row.shape,
-        seats: row.seats || 2
+        seats: row.seats,
     }));
 }
 
