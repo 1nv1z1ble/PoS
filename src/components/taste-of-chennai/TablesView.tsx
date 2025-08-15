@@ -149,7 +149,8 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
           setOrderDialogView('details');
           setSelectedCategory(null);
           setSelectedOrder(result.order);
-
+          // This is the crucial fix: reload the cart with the fresh data from the server.
+          cartDispatch({ type: 'LOAD_CART', payload: result.order });
       } else {
           toast({
             title: "Error",
