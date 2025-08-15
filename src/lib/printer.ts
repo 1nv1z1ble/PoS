@@ -187,5 +187,3 @@ export async function printReceipt(order: Order, onlyNewItems = false) {
         throw error;
     }
 }
-
-    
