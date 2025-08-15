@@ -4,9 +4,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import type { Order, OrderStatus, PaymentMethod } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Utensils, ShoppingBag, Truck, Check, X, Hourglass, CheckCircle, User, Phone, Home, FileX2, Banknote, CreditCard, Loader2, Printer, XCircle } from 'lucide-react';
+import { Utensils, ShoppingBag, Truck, Check, X, Hourglass, CheckCircle, User, Phone, Home, FileX2, Banknote, CreditCard, Loader2, Printer, XCircle, Package } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { updateOrderStatus, updateOrderPaymentMethod } from '@/lib/actions';
+import { updateOrderStatus, updateOrderPaymentMethod, deleteOrder } from '@/lib/actions';
 import CompletedOrdersView from './CompletedOrdersView';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
@@ -15,7 +15,6 @@ import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import Keypad from './Keypad';
 import StripePayment from './StripePayment';
-import { printReceipt } from '@/lib/printer';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -38,6 +37,7 @@ const orderTypeIcons = {
   'Dine-In': Utensils,
   'Collection': ShoppingBag,
   'Delivery': Truck,
+  'Takeaway': Package,
 };
 
 type PaymentStep = 'none' | 'cashPayment' | 'cardPayment';
@@ -87,16 +87,20 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
         const result = await updateOrderStatus(order.id, status);
         if (result.success) {
             onStatusUpdate(order.id, status);
-            if (status === 'Accepted') {
-                try {
-                    await printReceipt(order);
-                } catch (error: any) {
-                }
-            }
         } else {
             console.error(result.error);
         }
     };
+    
+    const handleCancelOrder = async (e: React.MouseEvent<HTMLButtonElement>, order: Order) => {
+        e.stopPropagation();
+        const result = await updateOrderStatus(order.id, 'Rejected');
+        if (result.success) {
+            onStatusUpdate(order.id, 'Rejected');
+        } else {
+            console.error(result.error);
+        }
+    }
 
     const handleUpdatePayment = async (orderId: string, paymentMethod: PaymentMethod) => {
         const result = await updateOrderPaymentMethod(orderId, paymentMethod);
@@ -110,10 +114,6 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
     }
     
     const handlePrint = async (order: Order) => {
-        try {
-            await printReceipt(order);
-        } catch (error: any) {
-        }
     }
 
     const resetPaymentFlow = () => {
@@ -234,7 +234,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                       <h4 className="font-semibold mb-2">Order Items</h4>
                         <ul className="text-sm space-y-1">
                         {order.items.map((item, index) => (
-                            <li key={item.cartItemId || `${item.id}-${index}`} className="flex justify-between">
+                            <li key={item.id ? `${item.id}-${index}`: index} className="flex justify-between">
                             <span>{item.quantity}x {item.name}</span>
                             <span>£{(item.price * item.quantity).toFixed(2)}</span>
                             </li>
@@ -330,7 +330,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                                     </AlertDialogHeader>
                                     <AlertDialogFooter>
                                         <AlertDialogCancel>Keep Order</AlertDialogCancel>
-                                        <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={(e) => handleUpdateStatus(e, order, 'Rejected')}>Cancel Order</AlertDialogAction>
+                                        <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={(e) => handleCancelOrder(e, order)}>Cancel Order</AlertDialogAction>
                                     </AlertDialogFooter>
                                 </AlertDialogContent>
                             </AlertDialog>
@@ -406,6 +406,8 @@ export default function OrdersView({ orders, onStatusUpdate, newOrderId }: Order
     </div>
   );
 }
+
+    
 
     
 
