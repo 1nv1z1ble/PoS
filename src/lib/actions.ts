@@ -25,13 +25,9 @@ import {
 
 export async function createOrder(order: Order) {
   try {
-    const orderToSave: Order = {
-      ...order,
-      status: order.status.toLowerCase() as any,
-      paymentMethod: order.paymentMethod,
-    };
-    
-    const newOrderFromDb = await dbAddOrder(orderToSave);
+    // The order object from the client already has the correct structure.
+    // We can pass it directly to the database function.
+    const newOrderFromDb = await dbAddOrder(order);
     
     return { success: true, order: newOrderFromDb };
   } catch (error: any) {
@@ -193,4 +189,3 @@ export async function updateStockStatus(id: string, isAvailable: boolean) {
         return { success: false, error: error.message || 'Failed to update stock status.' };
     }
 }
-
