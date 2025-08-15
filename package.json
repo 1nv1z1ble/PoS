@@ -11,11 +11,11 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "cap:init": "capacitor init \"Taste of Chennai\" \"com.tasteofchennai.pos\" --web-dir=out",
+    "cap:init": "npx capacitor init \"Taste of Chennai\" \"com.tasteofchennai.pos\" --web-dir=out",
     "cap:remove:android": "rimraf android",
-    "cap:add:android": "capacitor add android",
-    "cap:sync": "npm run build && capacitor sync android",
-    "cap:open:android": "capacitor open android"
+    "cap:add:android": "npx capacitor add android",
+    "cap:sync": "npm run build && npx capacitor sync android",
+    "cap:open:android": "npx capacitor open android"
   },
   "dependencies": {
     "@genkit-ai/googleai": "^1.14.1",
