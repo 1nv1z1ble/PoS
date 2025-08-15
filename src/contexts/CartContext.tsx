@@ -67,14 +67,22 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
   let newItems: CartItem[] = [];
   switch (action.type) {
     case 'ADD_ITEM': {
-      const { payload: menuItem } = action;
-      const newCartItem: CartItem = {
-          ...menuItem,
-          quantity: 1,
-          cartItemId: `cart-item-${Date.now()}-${Math.random()}`,
-          comment: '',
-      };
-      newItems = [...state.items, newCartItem];
+      const existingItemIndex = state.items.findIndex(item => item.id === action.payload.id && !item.comment); // Only group if no comment
+      if (existingItemIndex > -1) {
+          newItems = state.items.map((item, index) =>
+              index === existingItemIndex
+                  ? { ...item, quantity: item.quantity + 1 }
+                  : item
+          );
+      } else {
+        const newCartItem: CartItem = {
+            ...action.payload,
+            quantity: 1,
+            cartItemId: `cart-item-${Date.now()}-${Math.random()}`,
+            comment: '',
+        };
+        newItems = [...state.items, newCartItem];
+      }
       return { ...state, items: newItems, ...calculateTotals(newItems, state.discountType, state.discountValue, state.deliveryFee) };
     }
     case 'REMOVE_ITEM':
@@ -108,7 +116,7 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
         const totals = calculateTotals(loadedItems, 'fixed', order.discount || 0, order.deliveryFee || 0);
 
         return {
-            ...state,
+            ...initialState, // Start with a clean state
             items: loadedItems,
             comment: order.comment || '',
             discountValue: order.discount || 0,
