@@ -10,7 +10,7 @@ import { Plus, Minus, Trash2, CreditCard, Banknote, FileX2, ArrowLeft, ShoppingC
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '../ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Input } from '../ui/input';
-import { addTable, deleteOrder, updateOrder, updateOrderStatus, updateOrderPaymentMethod } from '@/lib/actions';
+import { addTable, updateOrder, updateOrderStatus, updateOrderPaymentMethod } from '@/lib/actions';
 import { useCart } from '@/contexts/CartContext';
 import Image from 'next/image';
 import { Separator } from '../ui/separator';
@@ -20,7 +20,6 @@ import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import CategoryList from './CategoryList';
 import MenuList from './MenuList';
-import { useToast } from '@/hooks/use-toast';
 import { printReceipt } from '@/lib/printer';
 import { Textarea } from '../ui/textarea';
 
@@ -49,7 +48,6 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
   const [isOrderDialogOpen, setOrderDialogOpen] = useState(false);
   const [orderDialogView, setOrderDialogView] = useState<OrderDialogView>('details');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const { toast } = useToast();
 
   const [addTableForm, setAddTableForm] = useState<AddTableForm>({
     tableNumber: '',
@@ -68,11 +66,9 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
     };
 
     if (isNaN(tableData.tableNumber) || tableData.tableNumber <= 0) {
-        // toast({ title: "Invalid Table Number", description: "Please enter a valid number.", variant: "destructive" });
         return;
     }
     if (tables.some(t => t.tableNumber === tableData.tableNumber)) {
-        // toast({ title: "Table Number Exists", description: "This table number is already in use.", variant: "destructive" });
         return;
     }
 
@@ -81,10 +77,8 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
         onLayoutChange();
         setAddDialogOpen(false);
         setAddTableForm({ tableNumber: '', shape: 'square', seats: '2' });
-        // toast({ title: "Table Added!", description: `Table ${tableData.tableNumber} has been added.` });
     } else {
         console.error("Failed to add table", result.error);
-        // toast({ title: "Error", description: "Failed to add the table.", variant: "destructive" });
     }
   }
   
@@ -104,9 +98,7 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
     if (!selectedOrder) return;
     try {
         await printReceipt(selectedOrder);
-        // toast({ title: 'Printing Receipt...', description: 'Sent to printer successfully.' });
     } catch (error: any) {
-        // toast({ title: 'Printing Failed', description: error.message || 'Could not connect to the printer.', variant: 'destructive' });
     }
 }
 
@@ -137,17 +129,13 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
           onOrderUpdate();
           setOrderDialogView('details');
           setSelectedCategory(null);
-          // toast({ title: "Order Updated", description: `Items for table ${selectedOrder.tableNumber} have been updated.` });
           
           try {
             await printReceipt(result.order);
-            // toast({ title: "Printing Updated Order...", description: "Sent to printer successfully."});
           } catch (error: any) {
-            // toast({ title: "Printing Failed", description: error.message || "Could not connect to the printer.", variant: "destructive" });
           }
 
       } else {
-          // toast({ title: "Error", description: "Failed to update order.", variant: "destructive" });
       }
   }
   
@@ -157,19 +145,16 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
         if (result.success) {
             onOrderUpdate();
             handleOrderDialogClose();
-            // toast({ title: "Order Completed", description: `Order for table ${selectedOrder.tableNumber} is now complete.` });
         }
     };
     
     const handleCancelOrder = async () => {
         if (!selectedOrder) return;
-        const result = await deleteOrder(selectedOrder.id);
+        const result = await updateOrderStatus(selectedOrder.id, 'Rejected');
         if (result.success) {
             onOrderUpdate();
             handleOrderDialogClose();
-            // toast({ title: "Order Deleted", description: `Order for table ${selectedOrder.tableNumber} has been deleted.`, variant: "destructive" });
         } else {
-            // toast({ title: "Error", description: "Failed to delete order.", variant: "destructive" });
         }
     }
 
@@ -182,7 +167,6 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
              if(selectedOrder) {
                 setSelectedOrder({...selectedOrder, paymentMethod: paymentMethod});
             }
-            //  toast({ title: "Payment Updated", description: `Payment for table ${selectedOrder.tableNumber} has been recorded.` });
         }
     }
     
@@ -552,3 +536,5 @@ export default function TablesView({ orders, tables, categories, menuItems, onLa
     </div>
   );
 }
+
+    

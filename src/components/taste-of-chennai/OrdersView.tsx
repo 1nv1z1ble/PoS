@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Utensils, ShoppingBag, Truck, Check, X, Hourglass, CheckCircle, User, Phone, Home, FileX2, Banknote, CreditCard, Loader2, Printer, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { updateOrderStatus, updateOrderPaymentMethod, deleteOrder } from '@/lib/actions';
+import { updateOrderStatus, updateOrderPaymentMethod } from '@/lib/actions';
 import CompletedOrdersView from './CompletedOrdersView';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
@@ -76,17 +76,6 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
         }
         setIsBeepingFor(null);
     };
-    
-    const handleDeleteOrder = async (e: React.MouseEvent<HTMLButtonElement>, orderId: string) => {
-        e.stopPropagation();
-        const result = await deleteOrder(orderId);
-        if (result.success) {
-            // A bit of a hack to refresh the list by "updating" a status that gets filtered out
-            onStatusUpdate(orderId, 'Cancelled'); 
-        } else {
-        }
-    };
-
 
     const handleUpdateStatus = async (e: React.MouseEvent<HTMLButtonElement>, order: Order, status: OrderStatus) => {
         e.stopPropagation(); // Prevent dialog from opening
@@ -245,7 +234,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                       <h4 className="font-semibold mb-2">Order Items</h4>
                         <ul className="text-sm space-y-1">
                         {order.items.map((item, index) => (
-                            <li key={item.id + index} className="flex justify-between">
+                            <li key={item.cartItemId || `${item.id}-${index}`} className="flex justify-between">
                             <span>{item.quantity}x {item.name}</span>
                             <span>£{(item.price * item.quantity).toFixed(2)}</span>
                             </li>
@@ -334,14 +323,14 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                                 </AlertDialogTrigger>
                                 <AlertDialogContent>
                                     <AlertDialogHeader>
-                                        <AlertDialogTitle>Delete Order?</AlertDialogTitle>
+                                        <AlertDialogTitle>Cancel Order?</AlertDialogTitle>
                                         <AlertDialogDescription>
-                                            Are you sure you want to delete this order? This action is permanent.
+                                            Are you sure you want to cancel this order? The status will be set to 'Rejected'.
                                         </AlertDialogDescription>
                                     </AlertDialogHeader>
                                     <AlertDialogFooter>
                                         <AlertDialogCancel>Keep Order</AlertDialogCancel>
-                                        <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={(e) => handleDeleteOrder(e, order.id)}>Delete Permanently</AlertDialogAction>
+                                        <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={(e) => handleUpdateStatus(e, order, 'Rejected')}>Cancel Order</AlertDialogAction>
                                     </AlertDialogFooter>
                                 </AlertDialogContent>
                             </AlertDialog>
@@ -417,5 +406,7 @@ export default function OrdersView({ orders, onStatusUpdate, newOrderId }: Order
     </div>
   );
 }
+
+    
 
     
