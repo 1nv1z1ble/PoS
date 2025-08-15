@@ -32,6 +32,7 @@ import { createOrder } from '@/lib/actions';
 import SeatingMapView from './SeatingMapView';
 import { getTables } from '@/lib/db';
 import { printReceipt } from '@/lib/printer';
+import { runInAction } from '@genkit-ai/next/client';
 
 
 interface CartProps {
@@ -154,7 +155,7 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
     dispatch({ type: 'SET_DELIVERY_FEE', payload: 0 });
 
     try {
-      const result = await getDistanceAndFee({ address: debouncedAddress, postcode: debouncedPostcode });
+      const result = await runInAction(getDistanceAndFee, { address: debouncedAddress, postcode: debouncedPostcode });
       setValidationResult(result);
       if (result.error || !result.deliveryFee) {
         setAddressStatus('invalid');
