@@ -374,8 +374,17 @@ export async function addOrder(order: Order) {
 
 export async function setOrderStatus(orderId: string, status: 'pending' | 'completed' | 'cancelled' | 'ready' | 'accepted' | 'rejected') {
     const pool = getPool();
-    const query = `UPDATE orders SET status = $1 WHERE id = $2`;
-    await pool.query(query, [status, orderId]);
+    let query = `UPDATE orders SET status = $1`;
+    const queryParams: (string | null)[] = [status];
+
+    if (status === 'rejected' || status === 'cancelled') {
+        query += `, table_number = NULL`;
+    }
+    
+    query += ` WHERE id = $2`;
+    queryParams.push(orderId);
+
+    await pool.query(query, queryParams);
 }
 
 export async function updatePaymentMethod(orderId: string, paymentMethod: PaymentMethod) {
