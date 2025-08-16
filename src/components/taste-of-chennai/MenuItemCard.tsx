@@ -52,10 +52,10 @@ export default function MenuItemCard({ item }: MenuItemCardProps) {
         )}
       </div>
       
-      <div className="flex flex-1 flex-col p-4">
-        <h3 className="flex-1 font-headline text-lg font-bold">{name}</h3>
+      <div className="flex flex-1 flex-col p-3">
+        <h3 className="flex-1 font-headline text-base font-bold">{name}</h3>
         <div className="mt-2 flex items-end justify-between">
-            <span className="text-2xl font-bold">£{price.toFixed(2)}</span>
+            <span className="text-xl font-bold">£{price.toFixed(2)}</span>
             <Button 
               onClick={handleAddItem} 
               disabled={!isAvailable} 

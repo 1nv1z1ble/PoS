@@ -1,4 +1,5 @@
 
+'use server';
 /**
  * @fileOverview A distance and delivery fee calculation agent.
  *
@@ -9,7 +10,7 @@
 import 'dotenv/config';
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { Client, GeocodeResponse, GeocodeStatus } from "@googlemaps/google-maps-services-js";
+import { Client, GeocodeResponse } from "@googlemaps/google-maps-services-js";
 import { memoize } from 'lodash';
 
 const RESTAURANT_ADDRESS = '12 Oak Tree Lane, Birmingham, B29 6HX, UK';

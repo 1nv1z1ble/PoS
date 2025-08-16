@@ -1,5 +1,4 @@
 
-
 "use client";
 import React, { useState } from 'react';
 import type { CartItem, Order, Table, CategoryFromDB, MenuItem } from '@/lib/types';
@@ -66,15 +65,14 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
     const tableData = {
       tableNumber: parseInt(addTableForm.tableNumber, 10),
       shape: addTableForm.shape,
-      seats: parseInt(addTableForm.seats, 10),
     };
 
-    if (isNaN(tableData.tableNumber) || tableData.tableNumber <= 0 || isNaN(tableData.seats)) {
-        toast({ title: "Invalid Input", description: "Please enter valid numbers for table and seats.", variant: "destructive" });
+    if (isNaN(tableData.tableNumber) || tableData.tableNumber <= 0) {
+        toast({ title: "Invalid Table Number", description: "Please enter a valid number for the table.", variant: "destructive" });
         return;
     }
     if (tables.some(t => t.tableNumber === tableData.tableNumber)) {
-        toast({ title: "Duplicate Table", description: `Table number ${tableData.tableNumber} already exists.`, variant: "destructive" });
+        toast({ title: "Table Exists", description: `A table with number ${tableData.tableNumber} already exists.`, variant: "destructive" });
         return;
     }
 
@@ -85,8 +83,7 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
         setAddTableForm({ tableNumber: '', shape: 'square', seats: '2' });
         toast({ title: "Table Added", description: `Table ${tableData.tableNumber} has been added.` });
     } else {
-        toast({ title: "Error", description: result.error || "Failed to add table.", variant: "destructive" });
-        console.error("Failed to add table", result.error);
+        toast({ title: "Error", description: "Failed to add the table.", variant: "destructive" });
     }
   }
   
@@ -105,10 +102,11 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
   const handlePrint = async (order: Order, onlyNewItems = false) => {
     try {
         await printReceipt(order, onlyNewItems);
+        toast({ title: "Printing...", description: `Sending ${onlyNewItems ? 'new items' : 'full receipt'} to the printer.` });
     } catch (error: any) {
         toast({
             title: 'Printing Failed',
-            description: 'Could not connect to the printer. Please check the connection and try again.',
+            description: error.message || 'Could not connect to the printer.',
             variant: 'destructive',
         });
     }
@@ -153,8 +151,8 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
           setOrderDialogView('details');
           setSelectedCategory(null);
           setSelectedOrder(result.order);
-          // This is the crucial fix: reload the cart with the fresh data from the server.
           cartDispatch({ type: 'LOAD_CART', payload: result.order });
+          toast({ title: "Order Updated", description: `Order for Table ${result.order.tableNumber} has been updated.` });
       } else {
           toast({
             title: "Error",
@@ -170,6 +168,7 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
         if (result.success) {
             onOrderUpdate();
             handleOrderDialogClose();
+            toast({ title: "Order Completed", description: `Order for Table ${selectedOrder.tableNumber} is now complete.` });
         }
     };
     
@@ -179,7 +178,9 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
         if (result.success) {
             onOrderUpdate();
             handleOrderDialogClose();
+            toast({ title: "Order Cancelled", variant: "destructive" });
         } else {
+            toast({ title: "Error", description: "Failed to cancel the order.", variant: "destructive" });
         }
     }
 
@@ -192,6 +193,7 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
              if(selectedOrder) {
                 setSelectedOrder({...selectedOrder, paymentMethod: paymentMethod});
             }
+            toast({ title: "Payment Successful", description: `Paid with ${paymentMethod}.` });
         }
     }
     
@@ -502,10 +504,6 @@ function TablesViewContent({ orders, tables, categories, menuItems, onLayoutChan
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="table-number" className="text-right">Table Number</Label>
                                 <Input id="table-number" value={addTableForm.tableNumber} onChange={(e) => setAddTableForm({...addTableForm, tableNumber: e.target.value})} className="col-span-3" type="number" />
-                            </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="seats" className="text-right">Seats</Label>
-                                <Input id="seats" value={addTableForm.seats} onChange={(e) => setAddTableForm({...addTableForm, seats: e.target.value})} className="col-span-3" type="number" />
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="shape" className="text-right">Shape</Label>

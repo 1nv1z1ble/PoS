@@ -1,10 +1,10 @@
 
 "use client";
 import React, { useState, useEffect, useRef } from 'react';
-import type { Order, OrderStatus, PaymentMethod, CategoryFromDB, MenuItem, CartItem } from '@/lib/types';
+import type { Order, OrderStatus, PaymentMethod, CategoryFromDB, MenuItem, CartItem, OrderType } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Utensils, ShoppingBag, Truck, Check, X, Hourglass, CheckCircle, User, Phone, Home, FileX2, Banknote, CreditCard, Loader2, Printer, XCircle, Package, Plus, Minus, Trash2, Pencil, ArrowLeft, ShoppingCart } from 'lucide-react';
+import { Utensils, ShoppingBag, Truck, Check, X, Hourglass, CheckCircle, User, Phone, Home, FileX2, Banknote, CreditCard, Loader2, Printer, XCircle, Package, Plus, Minus, Trash2, Pencil, ArrowLeft, ShoppingCart, Briefcase } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { updateOrderStatus, updateOrderPaymentMethod, updateOrder } from '@/lib/actions';
 import { getCategories, getMenuItems } from '@/lib/db';
@@ -32,6 +32,7 @@ import { CartProvider, useCart } from '@/contexts/CartContext';
 import Image from 'next/image';
 import { Textarea } from '../ui/textarea';
 import MenuList from './MenuList';
+import { useToast } from '@/hooks/use-toast';
 
 interface OrdersViewProps {
   orders: Order[];
@@ -39,11 +40,11 @@ interface OrdersViewProps {
   newOrderId: string | null;
 }
 
-const orderTypeIcons: { [key in Order['orderType']]: React.ElementType } = {
+const orderTypeIcons: { [key in OrderType]: React.ElementType } = {
   'Dine-In': Utensils,
-  'Collection': ShoppingBag,
-  'Delivery': Truck,
   'Takeaway': Package,
+  'Delivery': Truck,
+  'Collection': Briefcase,
 };
 
 type PaymentStep = 'none' | 'cashPayment' | 'cardPayment';
@@ -111,6 +112,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
     const [isDialogOpen, setDialogOpen] = useState<{ [key: string]: boolean }>({});
     const audioRef = useRef<HTMLAudioElement>(null);
     const [isBeepingFor, setIsBeepingFor] = useState<string | null>(null);
+    const { toast } = useToast();
     
     const [orderDialogView, setOrderDialogView] = useState<OrderDialogView>('details');
     const { state: cartState, dispatch: cartDispatch } = useCart();
@@ -205,8 +207,9 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
     const handlePrint = async (order: Order) => {
         try {
             await printReceipt(order);
-        } catch(e) {
-            console.error("Printing failed", e);
+            toast({ title: 'Printing Receipt...', description: 'Sent to printer successfully.' });
+        } catch(e: any) {
+            toast({ title: 'Printing Failed', description: e.message || 'Could not connect to the printer.', variant: 'destructive' });
         }
     }
 

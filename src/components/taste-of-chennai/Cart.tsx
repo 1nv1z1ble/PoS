@@ -7,7 +7,7 @@ import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Plus, Minus, Trash2, ShoppingCart, Percent, PoundSterling, X, Pencil, Ticket, Utensils, Truck, ShoppingBag, CreditCard, Banknote, CheckCircle, XCircle, Loader2, FileX2, FilePen } from 'lucide-react';
+import { Plus, Minus, Trash2, ShoppingCart, Percent, PoundSterling, X, Pencil, Ticket, Utensils, Truck, ShoppingBag, CreditCard, Banknote, CheckCircle, XCircle, Loader2, FileX2, FilePen, Package, Briefcase } from 'lucide-react';
 import type { CartItem, Order, OrderType, DiscountType, PaymentMethod, Table } from '@/lib/types';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
@@ -25,13 +25,14 @@ import {
 import Keypad from './Keypad';
 import StripePayment from './StripePayment';
 import { cn } from '@/lib/utils';
-import type { DistanceFeeOutput } from '@/ai/flows/distance-flow';
+import { getDistanceAndFee, type DistanceFeeOutput } from '@/ai/flows/distance-flow';
 import { useDebounce } from '@/hooks/use-debounce';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { createOrder } from '@/lib/actions';
 import SeatingMapView from './SeatingMapView';
 import { getTables } from '@/lib/db';
 import { printReceipt } from '@/lib/printer';
+import { useToast } from '@/hooks/use-toast';
 
 
 interface CartProps {
@@ -57,6 +58,7 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
   const [customerPhone, setCustomerPhone] = useState('');
   const [tables, setTables] = useState<Table[]>([]);
   const [selectedTable, setSelectedTable] = useState<number | null>(null);
+  const { toast } = useToast();
 
 
   const debouncedAddress = useDebounce(address, 500);
@@ -88,13 +90,15 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
       return;
     }
     
+    const status = selectedOrderType === 'Takeaway' ? 'Accepted' : 'Pending';
+
     const newOrder: Order = {
         id: `order-${Date.now()}`,
         displayOrderNumber: 0, // temp value
         items: items,
         subtotal: subtotal,
         total: total,
-        status: 'Pending',
+        status: status,
         orderType: selectedOrderType,
         createdAt: new Date(),
         discount: discountAmount,
@@ -114,13 +118,15 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
         
         try {
             await printReceipt(finalOrder);
+            toast({ title: 'Printing Receipt...', description: 'Sent to printer successfully.' });
         } catch (error: any) {
+            toast({ title: 'Printing Failed', description: error.message || 'Could not connect to the printer.', variant: 'destructive' });
         }
         
         dispatch({ type: 'CLEAR_CART' });
         resetCheckout();
     } else {
-        console.error("Failed to save order", result.error);
+        toast({ title: 'Order Failed', description: result.error, variant: 'destructive' });
     }
   };
   
@@ -154,16 +160,9 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
     dispatch({ type: 'SET_DELIVERY_FEE', payload: 0 });
 
     try {
-      const response = await fetch('/api/distance', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ address: debouncedAddress, postcode: debouncedPostcode }),
-      });
-      
-      const result: DistanceFeeOutput = await response.json();
-
+      const result = await getDistanceAndFee({ address: debouncedAddress, postcode: debouncedPostcode });
       setValidationResult(result);
-      if (!response.ok || result.error || !result.deliveryFee) {
+      if (result.error || !result.deliveryFee) {
         setAddressStatus('invalid');
       } else {
         setAddressStatus('valid');
@@ -252,19 +251,19 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
                     <DialogHeader>
                         <DialogTitle>Select Order Type</DialogTitle>
                     </DialogHeader>
-                    <div className="grid grid-cols-3 gap-4 py-4">
-                    <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Dine-In')}>
-                        <Utensils className="h-8 w-8" />
-                        Dine-In
-                    </Button>
-                    <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Collection')}>
-                        <ShoppingBag className="h-8 w-8" />
-                        Collection
-                    </Button>
-                    <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Delivery')}>
-                        <Truck className="h-8 w-8" />
-                        Delivery
-                    </Button>
+                    <div className="grid grid-cols-2 gap-4 py-4">
+                        <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Dine-In')}>
+                            <Utensils className="h-8 w-8" />
+                            Dine-In
+                        </Button>
+                        <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Takeaway')}>
+                            <Package className="h-8 w-8" />
+                            Takeout
+                        </Button>
+                        <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Delivery')}>
+                            <Truck className="h-8 w-8" />
+                            Delivery
+                        </Button>
                     </div>
                 </>
             );
@@ -390,7 +389,7 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
                                 Card
                             </Button>
                         </div>
-                         {selectedOrderType === 'Collection' && (
+                         {(selectedOrderType === 'Collection' || selectedOrderType === 'Takeaway') && (
                              <Button variant="outline" className="w-full h-16 flex-col gap-2" onClick={() => handleCheckout('Not Paid')}>
                                 <FilePen className="h-8 w-8" />
                                 Pay Later (Not Paid)

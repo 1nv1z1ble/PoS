@@ -117,7 +117,6 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
             discountValue: order.discount || 0,
             discountType: 'fixed', // Loaded discounts are always fixed
             deliveryFee: order.deliveryFee || 0,
-            ...totals,
         }
     }
     case 'SET_COMMENT':

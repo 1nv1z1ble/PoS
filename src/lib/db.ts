@@ -2,7 +2,7 @@
 'use server';
 
 import { Pool } from 'pg';
-import type { CartItem, CategoryFromDB, MenuItem, Order, OrderStatus, PaymentMethod, Table } from './types';
+import type { CartItem, CategoryFromDB, MenuItem, Order, OrderStatus, PaymentMethod, Table, OrderType } from './types';
 import { UtensilsCrossed, CupSoda, CakeSlice, Flame, Fish, Sparkles, Package } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -198,14 +198,8 @@ export async function getOrders(): Promise<Order[]> {
   const { rows } = await pool.query(query);
 
   return rows.map(row => {
-    const orderTypeString = (row.order_type || 'dine_in');
-    const orderTypeMap: { [key: string]: Order['orderType'] } = {
-        'dine_in': 'Dine-In',
-        'takeaway': 'Collection',
-        'delivery': 'Delivery',
-        'collection': 'Collection'
-    };
-    const orderType = orderTypeMap[orderTypeString] || 'Dine-In';
+    const orderTypeString = (row.order_type || 'dine_in').replace('_', '-');
+    const orderType = orderTypeString.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join('-') as OrderType;
     
     const paymentMethodString = row.payment || 'Not Paid';
     const paymentMethod = paymentMethodString.split(' ').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') as PaymentMethod;
@@ -267,14 +261,8 @@ async function getOrderById(orderId: string): Promise<Order> {
         throw new Error('Order not found');
     }
     const row = rows[0];
-     const orderTypeString = (row.order_type || 'dine_in');
-    const orderTypeMap: { [key: string]: Order['orderType'] } = {
-        'dine_in': 'Dine-In',
-        'takeaway': 'Collection',
-        'delivery': 'Delivery',
-        'collection': 'Collection'
-    };
-    const orderType = orderTypeMap[orderTypeString] || 'Dine-In';
+    const orderTypeString = (row.order_type || 'dine_in').replace('_', '-');
+    const orderType = orderTypeString.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join('-') as OrderType;
 
     const paymentMethodString = row.payment || 'Not Paid';
     const paymentMethod = paymentMethodString.split(' ').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') as PaymentMethod;
@@ -322,11 +310,7 @@ export async function addOrder(order: Order) {
     }
     
     let dbOrderType = order.orderType;
-    if (dbOrderType === 'Collection') {
-        dbOrderType = 'takeaway' as any;
-    } else {
-        dbOrderType = dbOrderType.toLowerCase().replace('-', '_') as any;
-    }
+    dbOrderType = dbOrderType.toLowerCase().replace('-', '_') as any;
 
     const orderInsertQuery = `
       INSERT INTO orders (restaurantid, status, total, method, address, customerid, payment, table_number, discount)
@@ -421,32 +405,41 @@ export async function updatePaymentMethod(orderId: string, paymentMethod: Paymen
     
 export async function getTables(): Promise<Table[]> {
     const pool = getPool();
-    const res = await pool.query('SELECT id, table_number, x, y, shape, seats FROM tables ORDER BY table_number');
+
+    type TableRow = {
+        id: string | number;
+        table_number: number;
+        x: number;
+        y: number;
+        shape: string;
+    };
+
+    const res = await pool.query<TableRow>('SELECT id, table_number, x, y, shape FROM tables ORDER BY table_number');
+
     return res.rows.map(row => ({
         id: String(row.id),
         tableNumber: row.table_number,
         x: row.x,
         y: row.y,
-        shape: row.shape,
-        seats: row.seats,
+        shape: row.shape
     }));
 }
 
-export async function addTable(table: Omit<Table, 'id' | 'x' | 'y'>): Promise<Table> {
+
+export async function addTable(table: Omit<Table, 'id' | 'x' | 'y' | 'seats'>): Promise<Table> {
     const pool = getPool();
     const query = `
-        INSERT INTO tables (table_number, shape, seats, x, y, restaurantid)
-        VALUES ($1, $2, $3, 0, 0, '8ec973d5-3f7a-43c1-82a6-a7b22241b61a')
-        RETURNING id, table_number, x, y, shape, seats;
+        INSERT INTO tables (table_number, shape, x, y, restaurantid)
+        VALUES ($1, $2, 0, 0, '8ec973d5-3f7a-43c1-82a6-a7b22241b61a')
+        RETURNING id, table_number, x, y, shape;
     `;
-    const res = await pool.query(query, [table.tableNumber, table.shape, table.seats]);
+    const res = await pool.query(query, [table.tableNumber, table.shape]);
     return {
         id: String(res.rows[0].id),
         tableNumber: res.rows[0].table_number,
         x: res.rows[0].x,
         y: res.rows[0].y,
-        shape: res.rows[0].shape,
-        seats: res.rows[0].seats
+        shape: res.rows[0].shape
     };
 }
 
@@ -460,10 +453,10 @@ export async function updateSingleTable(table: Table) {
     const pool = getPool();
     const query = `
         UPDATE tables 
-        SET table_number = $1, shape = $2, x = $3, y = $4, seats = $5
-        WHERE id = $6;
+        SET table_number = $1, shape = $2, x = $3, y = $4
+        WHERE id = $5;
     `;
-    await pool.query(query, [table.tableNumber, table.shape, table.x, table.y, table.seats, table.id]);
+    await pool.query(query, [table.tableNumber, table.shape, table.x, table.y, table.id]);
 }
 
 export async function updateTableLayout(tables: Pick<Table, 'id' | 'x' | 'y'>[]) {
@@ -538,5 +531,3 @@ export async function deleteOrder(orderId: string): Promise<void> {
         client.release();
     }
 }
-
-    

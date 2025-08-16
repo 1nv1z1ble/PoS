@@ -1,4 +1,7 @@
 
+
+'use server';
+
 import type { Order, OrderStatus, PaymentMethod, Table, MenuItem, CategoryFromDB, CartItem } from '@/lib/types';
 import { 
     addOrder as dbAddOrder, 
@@ -62,7 +65,7 @@ export async function updateTableLayout(tables: Pick<Table, 'id' | 'x' | 'y'>[])
     }
 }
 
-export async function addTable(tableData: Omit<Table, 'id' | 'x' | 'y'>) {
+export async function addTable(tableData: Omit<Table, 'id' | 'x' | 'y' | 'seats'>) {
     try {
         const newTable = await dbAddTable(tableData);
         return { success: true, table: newTable };
