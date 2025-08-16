@@ -2,7 +2,7 @@
 'use server';
 
 import { Pool } from 'pg';
-import type { CartItem, CategoryFromDB, MenuItem, Order, OrderStatus, PaymentMethod, Table } from './types';
+import type { CartItem, CategoryFromDB, MenuItem, Order, OrderStatus, PaymentMethod, Table, OrderType } from './types';
 import { UtensilsCrossed, CupSoda, CakeSlice, Flame, Fish, Sparkles, Package } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -198,13 +198,8 @@ export async function getOrders(): Promise<Order[]> {
   const { rows } = await pool.query(query);
 
   return rows.map(row => {
-    const orderTypeString = (row.order_type || 'dine_in');
-    const orderTypeMap: { [key: string]: Order['orderType'] } = {
-        'dine_in': 'Dine-In',
-        'takeaway': 'Takeaway',
-        'delivery': 'Delivery',
-    };
-    const orderType = orderTypeMap[orderTypeString] || 'Dine-In';
+    const orderTypeString = (row.order_type || 'dine_in').replace('_', '-');
+    const orderType = orderTypeString.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join('-') as OrderType;
     
     const paymentMethodString = row.payment || 'Not Paid';
     const paymentMethod = paymentMethodString.split(' ').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') as PaymentMethod;
@@ -266,13 +261,8 @@ async function getOrderById(orderId: string): Promise<Order> {
         throw new Error('Order not found');
     }
     const row = rows[0];
-     const orderTypeString = (row.order_type || 'dine_in');
-    const orderTypeMap: { [key: string]: Order['orderType'] } = {
-        'dine_in': 'Dine-In',
-        'takeaway': 'Takeaway',
-        'delivery': 'Delivery',
-    };
-    const orderType = orderTypeMap[orderTypeString] || 'Dine-In';
+    const orderTypeString = (row.order_type || 'dine_in').replace('_', '-');
+    const orderType = orderTypeString.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join('-') as OrderType;
 
     const paymentMethodString = row.payment || 'Not Paid';
     const paymentMethod = paymentMethodString.split(' ').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') as PaymentMethod;
@@ -530,5 +520,3 @@ export async function deleteOrder(orderId: string): Promise<void> {
         client.release();
     }
 }
-
-    

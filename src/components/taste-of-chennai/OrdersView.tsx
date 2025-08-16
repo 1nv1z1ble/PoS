@@ -1,10 +1,10 @@
 
 "use client";
 import React, { useState, useEffect, useRef } from 'react';
-import type { Order, OrderStatus, PaymentMethod, CategoryFromDB, MenuItem, CartItem } from '@/lib/types';
+import type { Order, OrderStatus, PaymentMethod, CategoryFromDB, MenuItem, CartItem, OrderType } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Utensils, ShoppingBag, Truck, Check, X, Hourglass, CheckCircle, User, Phone, Home, FileX2, Banknote, CreditCard, Loader2, Printer, XCircle, Package, Plus, Minus, Trash2, Pencil, ArrowLeft, ShoppingCart } from 'lucide-react';
+import { Utensils, ShoppingBag, Truck, Check, X, Hourglass, CheckCircle, User, Phone, Home, FileX2, Banknote, CreditCard, Loader2, Printer, XCircle, Package, Plus, Minus, Trash2, Pencil, ArrowLeft, ShoppingCart, Briefcase } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { updateOrderStatus, updateOrderPaymentMethod, updateOrder } from '@/lib/actions';
 import { getCategories, getMenuItems } from '@/lib/db';
@@ -39,10 +39,11 @@ interface OrdersViewProps {
   newOrderId: string | null;
 }
 
-const orderTypeIcons: { [key in Order['orderType']]: React.ElementType } = {
+const orderTypeIcons: { [key in OrderType]: React.ElementType } = {
   'Dine-In': Utensils,
   'Takeaway': Package,
   'Delivery': Truck,
+  'Collection': Briefcase,
 };
 
 type PaymentStep = 'none' | 'cashPayment' | 'cardPayment';
@@ -423,7 +424,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                 const isNotPaid = order.paymentMethod === 'Not Paid';
 
                 const renderActionButtons = () => {
-                    if (order.orderType === 'Takeaway' && order.status === 'Pending') {
+                    if (order.orderType === 'Collection' && order.status === 'Pending') {
                         return (
                              <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-2">
                                  <AlertDialog>
@@ -442,7 +443,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
 
                     if (order.status === 'Rejected' || order.status === 'Cancelled') return null;
                     
-                    if (order.status === 'Accepted' || order.status === 'Ready' || (order.orderType !== 'Takeaway' && order.status === 'Pending')) {
+                    if (order.status === 'Accepted' || order.status === 'Ready' || (order.orderType !== 'Collection' && order.status === 'Pending')) {
                       return (
                           <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-2">
                             <AlertDialog>
@@ -526,5 +527,3 @@ export default function OrdersView(props: OrdersViewProps) {
         </CartProvider>
     )
 }
-
-    

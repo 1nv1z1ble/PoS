@@ -7,7 +7,7 @@ import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Plus, Minus, Trash2, ShoppingCart, Percent, PoundSterling, X, Pencil, Ticket, Utensils, Truck, ShoppingBag, CreditCard, Banknote, CheckCircle, XCircle, Loader2, FileX2, FilePen, Package } from 'lucide-react';
+import { Plus, Minus, Trash2, ShoppingCart, Percent, PoundSterling, X, Pencil, Ticket, Utensils, Truck, ShoppingBag, CreditCard, Banknote, CheckCircle, XCircle, Loader2, FileX2, FilePen, Package, Briefcase } from 'lucide-react';
 import type { CartItem, Order, OrderType, DiscountType, PaymentMethod, Table } from '@/lib/types';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
@@ -88,13 +88,17 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
       return;
     }
     
+    // For Takeaway orders from the POS, the status is 'Accepted' by default.
+    // 'Collection' orders would come in with 'Pending' status from another source.
+    const status = selectedOrderType === 'Takeaway' ? 'Accepted' : 'Pending';
+
     const newOrder: Order = {
         id: `order-${Date.now()}`,
         displayOrderNumber: 0, // temp value
         items: items,
         subtotal: subtotal,
         total: total,
-        status: 'Pending',
+        status: status,
         orderType: selectedOrderType,
         createdAt: new Date(),
         discount: discountAmount,
@@ -252,7 +256,7 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
                     </Button>
                     <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Takeaway')}>
                         <Package className="h-8 w-8" />
-                        Takeout
+                        Takeaway
                     </Button>
                     <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Delivery')}>
                         <Truck className="h-8 w-8" />
@@ -629,5 +633,3 @@ function CartItemRow({ item }: { item: CartItem }) {
     </li>
   );
 }
-
-    
