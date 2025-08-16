@@ -258,15 +258,11 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
                         </Button>
                         <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Takeaway')}>
                             <Package className="h-8 w-8" />
-                            Takeaway
+                            Takeout
                         </Button>
                         <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Delivery')}>
                             <Truck className="h-8 w-8" />
                             Delivery
-                        </Button>
-                        <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Collection')}>
-                            <Briefcase className="h-8 w-8" />
-                            Collection
                         </Button>
                     </div>
                 </>
@@ -639,3 +635,5 @@ function CartItemRow({ item }: { item: CartItem }) {
     </li>
   );
 }
+
+    
