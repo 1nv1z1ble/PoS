@@ -32,6 +32,7 @@ import { CartProvider, useCart } from '@/contexts/CartContext';
 import Image from 'next/image';
 import { Textarea } from '../ui/textarea';
 import MenuList from './MenuList';
+import { useToast } from '@/hooks/use-toast';
 
 interface OrdersViewProps {
   orders: Order[];
@@ -111,6 +112,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
     const [isDialogOpen, setDialogOpen] = useState<{ [key: string]: boolean }>({});
     const audioRef = useRef<HTMLAudioElement>(null);
     const [isBeepingFor, setIsBeepingFor] = useState<string | null>(null);
+    const { toast } = useToast();
     
     const [orderDialogView, setOrderDialogView] = useState<OrderDialogView>('details');
     const { state: cartState, dispatch: cartDispatch } = useCart();
@@ -205,8 +207,9 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
     const handlePrint = async (order: Order) => {
         try {
             await printReceipt(order);
-        } catch(e) {
-            console.error("Printing failed", e);
+            toast({ title: 'Printing Receipt...', description: 'Sent to printer successfully.' });
+        } catch(e: any) {
+            toast({ title: 'Printing Failed', description: e.message || 'Could not connect to the printer.', variant: 'destructive' });
         }
     }
 

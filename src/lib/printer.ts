@@ -1,12 +1,15 @@
 
-
 "use client";
 
 import type { Order } from '@/lib/types';
+import { BleClient, textToDataView } from '@capacitor-community/bluetooth-le';
+
+const PRINTER_NAME = 'CloudPrint_0832';
 
 // Basic ESC/POS commands
 const ESC = '\x1B';
 const GS = '\x1D';
+const LF = '\x0A';
 
 const INIT_PRINTER = ESC + '@';
 const ALIGN_LEFT = ESC + 'a' + '\x00';
@@ -17,44 +20,37 @@ const BOLD_OFF = ESC + 'E' + '\x00';
 const DBL_HEIGHT_WIDTH_ON = GS + '!' + '\x11';
 const DBL_HEIGHT_WIDTH_OFF = GS + '!' + '\x00';
 const CUT_PAPER = GS + 'V' + '\x01';
-const LINE_FEED = '\n';
 
 function formatLine(left: string, right: string, width = 48): string {
     const spaces = Math.max(0, width - left.length - right.length);
-    return left + ' '.repeat(spaces) + right + LINE_FEED;
+    return left + ' '.repeat(spaces) + right + LF;
 }
 
 function generateReceiptText(order: Order, onlyNewItems = false): string {
     let receipt = '';
     
-    // Initialize
     receipt += INIT_PRINTER;
-    
-    // Header
     receipt += ALIGN_CENTER;
     receipt += DBL_HEIGHT_WIDTH_ON;
-    receipt += 'Taste of Chennai' + LINE_FEED;
+    receipt += 'Taste of Chennai' + LF;
     receipt += DBL_HEIGHT_WIDTH_OFF;
     
     let orderType = order.orderType;
-    if (orderType === 'Collection') {
-        orderType = 'Takeout';
-    } else if (order.orderType === 'Dine-In' && order.tableNumber) {
+    if (order.orderType === 'Dine-In' && order.tableNumber) {
         orderType = `Dine-In (Table ${order.tableNumber})`
     }
     
-    receipt += `Order Type: ${orderType}` + LINE_FEED;
-    receipt += new Date(order.createdAt).toLocaleString() + LINE_FEED;
+    receipt += `Order Type: ${orderType}` + LF;
+    receipt += new Date(order.createdAt).toLocaleString() + LF;
 
     if(onlyNewItems) {
         receipt += BOLD_ON;
-        receipt += '*** NEW ITEMS ***' + LINE_FEED;
+        receipt += '*** NEW ITEMS ***' + LF;
         receipt += BOLD_OFF;
     }
 
-    receipt += '-'.repeat(48) + LINE_FEED;
+    receipt += '-'.repeat(48) + LF;
     
-    // Items
     receipt += ALIGN_LEFT;
     receipt += BOLD_ON;
     receipt += formatLine('Item', 'Price');
@@ -66,14 +62,13 @@ function generateReceiptText(order: Order, onlyNewItems = false): string {
         receipt += formatLine(itemName, itemPrice);
         if (item.comment) {
             receipt += ALIGN_LEFT;
-            receipt += `    Note: ${item.comment}${LINE_FEED}`;
+            receipt += `    Note: ${item.comment}${LF}`;
         }
     });
 
-    receipt += '-'.repeat(48) + LINE_FEED;
+    receipt += '-'.repeat(48) + LF;
     
     if(!onlyNewItems) {
-        // Totals
         receipt += ALIGN_RIGHT;
         receipt += formatLine('Subtotal:', `£${order.subtotal.toFixed(2)}`);
         if (order.discount && order.discount > 0) {
@@ -89,101 +84,79 @@ function generateReceiptText(order: Order, onlyNewItems = false): string {
         receipt += BOLD_OFF;
     }
     
-    // Order Number
     receipt += ALIGN_CENTER;
-    receipt += LINE_FEED;
+    receipt += LF;
     receipt += BOLD_ON;
-    receipt += `Order #${order.displayOrderNumber}` + LINE_FEED;
+    receipt += `Order #${order.displayOrderNumber}` + LF;
     receipt += BOLD_OFF;
 
-    // Footer
     if(!onlyNewItems) {
         receipt += ALIGN_CENTER;
-        receipt += LINE_FEED;
-        receipt += 'Thank you!' + LINE_FEED;
+        receipt += LF;
+        receipt += 'Thank you!' + LF;
     }
     
-    // Cut paper
-    receipt += LINE_FEED + LINE_FEED + LINE_FEED;
+    receipt += LF + LF + LF;
     receipt += CUT_PAPER;
 
     return receipt;
 }
 
 export async function printReceipt(order: Order, onlyNewItems = false) {
-    if (typeof window === 'undefined' || !('bluetooth' in navigator)) {
-        console.error('Web Bluetooth API is not available in this browser.');
-        throw new Error('Web Bluetooth API is not available in this browser.');
-    }
+    let deviceId = '';
+    let serviceUUID = '';
+    let characteristicUUID = '';
 
     try {
-        console.log('Requesting Bluetooth device...');
-        const device = await navigator.bluetooth.requestDevice({
-            acceptAllDevices: true,
-            optionalServices: [
-                '000018f0-0000-1000-8000-00805f9b34fb', // Serial Port Profile
-                'e7810a71-73ae-499d-8c15-faa9aef0c3f2', // Another common thermal printer service
-                '49535343-fe7d-4ae5-8fa9-9fafd205e455', // Some devices use this
-            ],
+        await BleClient.initialize();
+
+        const device = await BleClient.requestDevice({
+            name: PRINTER_NAME,
+            // You can also add services if you know them, to narrow the search
+            // optionalServices: ['e7810a71-73ae-499d-8c15-faa9aef0c3f2'] 
         });
-        console.log('Device selected:', device.name);
 
-        console.log('Connecting to GATT Server...');
-        const server = await device.gatt?.connect();
-        if (!server) {
-            throw new Error('Failed to connect to GATT server.');
+        if (!device.deviceId) {
+            throw new Error('Could not find the specified printer.');
         }
-        console.log('Connected to GATT Server.');
+        deviceId = device.deviceId;
 
-        console.log('Getting Primary Services...');
-        const services = await server.getPrimaryServices();
-        if (!services || services.length === 0) {
-            server.disconnect();
-            throw new Error('No services found on the device.');
-        }
-        console.log(`Found ${services.length} services.`);
+        await BleClient.connect(deviceId);
 
-        let writeCharacteristic: BluetoothRemoteGATTCharacteristic | null = null;
-
+        // Discover services and characteristics
+        const services = await BleClient.getServices(deviceId);
         for (const service of services) {
-            console.log('Inspecting service:', service.uuid);
-            try {
-                const characteristics = await service.getCharacteristics();
-                const characteristic = characteristics.find(c => c.properties.write || c.properties.writeWithoutResponse);
-                
-                if (characteristic) {
-                    writeCharacteristic = characteristic;
-                    console.log('Found writable characteristic:', writeCharacteristic.uuid, 'in service:', service.uuid);
+            for (const characteristic of service.characteristics) {
+                // Find a characteristic that supports write without response
+                if (characteristic.properties.writeWithoutResponse) {
+                    serviceUUID = service.uuid;
+                    characteristicUUID = characteristic.uuid;
                     break;
                 }
-            } catch (error) {
-                console.warn(`Could not get characteristics for service ${service.uuid}. Skipping.`, error);
             }
+            if (characteristicUUID) break;
         }
-        
-        if (!writeCharacteristic) {
-            server.disconnect();
-            throw new Error('Could not find a writable characteristic on any service.');
+
+        if (!serviceUUID || !characteristicUUID) {
+            throw new Error('Could not find a writable characteristic for the printer.');
         }
 
         const receiptText = generateReceiptText(order, onlyNewItems);
-        const encoder = new TextEncoder();
-        const data = encoder.encode(receiptText);
-
-        console.log('Writing data to characteristic...');
-        const chunkSize = 100;
-        for (let i = 0; i < data.length; i += chunkSize) {
-            const chunk = data.slice(i, i + chunkSize);
-            await writeCharacteristic.writeValueWithoutResponse(chunk);
-            console.log(`Wrote chunk ${Math.floor(i / chunkSize) + 1} of ${Math.ceil(data.length/chunkSize)}`);
-            await new Promise(resolve => setTimeout(resolve, 20));
-        }
         
+        // Use textToDataView to convert string to ArrayBuffer for Capacitor plugin
+        const data = textToDataView(receiptText);
+        
+        await BleClient.writeWithoutResponse(deviceId, serviceUUID, characteristicUUID, data);
+
         console.log('Print command sent successfully.');
-        server.disconnect();
-        console.log('Disconnected from device.');
+
     } catch (error) {
-        console.error('Bluetooth printing error:', error);
+        console.error('Capacitor Bluetooth printing error:', error);
         throw error;
+    } finally {
+        if (deviceId) {
+            await BleClient.disconnect(deviceId);
+            console.log('Disconnected from device.');
+        }
     }
 }

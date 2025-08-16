@@ -32,6 +32,7 @@ import { createOrder } from '@/lib/actions';
 import SeatingMapView from './SeatingMapView';
 import { getTables } from '@/lib/db';
 import { printReceipt } from '@/lib/printer';
+import { useToast } from '@/hooks/use-toast';
 
 
 interface CartProps {
@@ -57,6 +58,7 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
   const [customerPhone, setCustomerPhone] = useState('');
   const [tables, setTables] = useState<Table[]>([]);
   const [selectedTable, setSelectedTable] = useState<number | null>(null);
+  const { toast } = useToast();
 
 
   const debouncedAddress = useDebounce(address, 500);
@@ -88,8 +90,6 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
       return;
     }
     
-    // For Takeaway orders from the POS, the status is 'Accepted' by default.
-    // 'Collection' orders would come in with 'Pending' status from another source.
     const status = selectedOrderType === 'Takeaway' ? 'Accepted' : 'Pending';
 
     const newOrder: Order = {
@@ -118,13 +118,15 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
         
         try {
             await printReceipt(finalOrder);
+            toast({ title: 'Printing Receipt...', description: 'Sent to printer successfully.' });
         } catch (error: any) {
+            toast({ title: 'Printing Failed', description: error.message || 'Could not connect to the printer.', variant: 'destructive' });
         }
         
         dispatch({ type: 'CLEAR_CART' });
         resetCheckout();
     } else {
-        console.error("Failed to save order", result.error);
+        toast({ title: 'Order Failed', description: result.error, variant: 'destructive' });
     }
   };
   
@@ -249,19 +251,23 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
                     <DialogHeader>
                         <DialogTitle>Select Order Type</DialogTitle>
                     </DialogHeader>
-                    <div className="grid grid-cols-3 gap-4 py-4">
-                    <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Dine-In')}>
-                        <Utensils className="h-8 w-8" />
-                        Dine-In
-                    </Button>
-                    <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Takeaway')}>
-                        <Package className="h-8 w-8" />
-                        Takeaway
-                    </Button>
-                    <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Delivery')}>
-                        <Truck className="h-8 w-8" />
-                        Delivery
-                    </Button>
+                    <div className="grid grid-cols-2 gap-4 py-4">
+                        <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Dine-In')}>
+                            <Utensils className="h-8 w-8" />
+                            Dine-In
+                        </Button>
+                        <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Takeaway')}>
+                            <Package className="h-8 w-8" />
+                            Takeaway
+                        </Button>
+                        <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Delivery')}>
+                            <Truck className="h-8 w-8" />
+                            Delivery
+                        </Button>
+                        <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Collection')}>
+                            <Briefcase className="h-8 w-8" />
+                            Collection
+                        </Button>
                     </div>
                 </>
             );
@@ -387,7 +393,7 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
                                 Card
                             </Button>
                         </div>
-                         {selectedOrderType === 'Collection' && (
+                         {(selectedOrderType === 'Collection' || selectedOrderType === 'Takeaway') && (
                              <Button variant="outline" className="w-full h-16 flex-col gap-2" onClick={() => handleCheckout('Not Paid')}>
                                 <FilePen className="h-8 w-8" />
                                 Pay Later (Not Paid)

@@ -21,9 +21,9 @@ export default function CompletedOrdersView({ orders }: CompletedOrdersViewProps
     const handlePrint = async (order: Order) => {
         try {
             await printReceipt(order);
-            // toast({ title: 'Printing Receipt...', description: 'Sent to printer successfully.' });
+            toast({ title: 'Printing Receipt...', description: 'Sent to printer successfully.' });
         } catch (error: any) {
-            // toast({ title: 'Printing Failed', description: error.message || 'Could not connect to the printer.', variant: 'destructive' });
+            toast({ title: 'Printing Failed', description: error.message || 'Could not connect to the printer.', variant: 'destructive' });
         }
     }
 
