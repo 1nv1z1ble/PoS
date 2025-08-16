@@ -7,7 +7,7 @@ import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Plus, Minus, Trash2, ShoppingCart, Percent, PoundSterling, X, Pencil, Ticket, Utensils, Truck, ShoppingBag, CreditCard, Banknote, CheckCircle, XCircle, Loader2, FileX2, FilePen } from 'lucide-react';
+import { Plus, Minus, Trash2, ShoppingCart, Percent, PoundSterling, X, Pencil, Ticket, Utensils, Truck, ShoppingBag, CreditCard, Banknote, CheckCircle, XCircle, Loader2, FileX2, FilePen, Package } from 'lucide-react';
 import type { CartItem, Order, OrderType, DiscountType, PaymentMethod, Table } from '@/lib/types';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
@@ -250,9 +250,9 @@ export default function Cart({ onOrderPlaced, dineInOrders }: CartProps) {
                         <Utensils className="h-8 w-8" />
                         Dine-In
                     </Button>
-                    <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Collection')}>
-                        <ShoppingBag className="h-8 w-8" />
-                        Collection
+                    <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Takeaway')}>
+                        <Package className="h-8 w-8" />
+                        Takeout
                     </Button>
                     <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => handleOrderTypeSelect('Delivery')}>
                         <Truck className="h-8 w-8" />

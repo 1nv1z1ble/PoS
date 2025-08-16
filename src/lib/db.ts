@@ -201,9 +201,8 @@ export async function getOrders(): Promise<Order[]> {
     const orderTypeString = (row.order_type || 'dine_in');
     const orderTypeMap: { [key: string]: Order['orderType'] } = {
         'dine_in': 'Dine-In',
-        'takeaway': 'Collection',
+        'takeaway': 'Takeaway',
         'delivery': 'Delivery',
-        'collection': 'Collection'
     };
     const orderType = orderTypeMap[orderTypeString] || 'Dine-In';
     
@@ -270,9 +269,8 @@ async function getOrderById(orderId: string): Promise<Order> {
      const orderTypeString = (row.order_type || 'dine_in');
     const orderTypeMap: { [key: string]: Order['orderType'] } = {
         'dine_in': 'Dine-In',
-        'takeaway': 'Collection',
+        'takeaway': 'Takeaway',
         'delivery': 'Delivery',
-        'collection': 'Collection'
     };
     const orderType = orderTypeMap[orderTypeString] || 'Dine-In';
 
@@ -322,11 +320,7 @@ export async function addOrder(order: Order) {
     }
     
     let dbOrderType = order.orderType;
-    if (dbOrderType === 'Collection') {
-        dbOrderType = 'takeaway' as any;
-    } else {
-        dbOrderType = dbOrderType.toLowerCase().replace('-', '_') as any;
-    }
+    dbOrderType = dbOrderType.toLowerCase().replace('-', '_') as any;
 
     const orderInsertQuery = `
       INSERT INTO orders (restaurantid, status, total, method, address, customerid, payment, table_number, discount)

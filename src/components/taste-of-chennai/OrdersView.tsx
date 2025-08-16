@@ -41,9 +41,8 @@ interface OrdersViewProps {
 
 const orderTypeIcons: { [key in Order['orderType']]: React.ElementType } = {
   'Dine-In': Utensils,
-  'Collection': ShoppingBag,
-  'Delivery': Truck,
   'Takeaway': Package,
+  'Delivery': Truck,
 };
 
 type PaymentStep = 'none' | 'cashPayment' | 'cardPayment';
@@ -424,7 +423,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
                 const isNotPaid = order.paymentMethod === 'Not Paid';
 
                 const renderActionButtons = () => {
-                    if (order.orderType === 'Collection' && order.status === 'Pending') {
+                    if (order.orderType === 'Takeaway' && order.status === 'Pending') {
                         return (
                              <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-2">
                                  <AlertDialog>
@@ -443,7 +442,7 @@ function OngoingOrdersView({ orders, onStatusUpdate, newOrderId }: { orders: Ord
 
                     if (order.status === 'Rejected' || order.status === 'Cancelled') return null;
                     
-                    if (order.status === 'Accepted' || order.status === 'Ready' || (order.orderType !== 'Collection' && order.status === 'Pending')) {
+                    if (order.status === 'Accepted' || order.status === 'Ready' || (order.orderType !== 'Takeaway' && order.status === 'Pending')) {
                       return (
                           <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-2">
                             <AlertDialog>
@@ -527,3 +526,5 @@ export default function OrdersView(props: OrdersViewProps) {
         </CartProvider>
     )
 }
+
+    
